@@ -10,6 +10,10 @@ jobs:
   CompatHelper:
     runs-on: ubuntu-latest
     steps:
+      # The ubuntu-26.04 runner image ships without Julia.
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1'
       - name: Pkg.add("CompatHelper")
         run: julia -e 'using Pkg; Pkg.add("CompatHelper")'
       - name: CompatHelper.main()
