@@ -108,7 +108,8 @@ function stereo_canvas(wf::StereoWorkflow)
     onany((_...) -> _draw_geometry!(c, wf), wf.mask, cal.dewarpers)
     onany((_...) -> _draw_boxes!(c, wf), wf.viewer, wf.passes.passes)
     onany((_...) -> _draw_vectors!(c, wf), wf.viewer, wf.test.result, wf.test.show_vectors,
-          wf.run.completed, cal.dewarpers,
+          wf.run.completed, fs1.files, fs1.pair_mode, fs1.pair, fs2.files, wf.passes.mode,
+          cal.dewarpers,
           cal.selfcal, cal.disparity_pass)
     onany((_...) -> _draw_prepare!(c, wf), wf.viewer, ps.revision)
     onany((_...) -> _draw_calibration!(c, wf), wf.viewer, wf.camera, cal.reviews[1], cal.reviews[2])

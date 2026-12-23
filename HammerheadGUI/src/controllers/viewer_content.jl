@@ -150,16 +150,22 @@ end
     viewer_result(wf::AbstractWorkflow)
 
 The result that `wf.viewer[].vectors` draws over the picture, or `nothing`:
-the pair test's (unless `wf.test.show_vectors` is off), the latest finished
-pair's, or the self-calibration disparity map.
+the pair test's (unless `wf.test.show_vectors` is off, or the test analyzed
+other frames than the ones now selected), the latest finished pair's, or the
+self-calibration disparity map.
 """
 function viewer_result(wf::AbstractWorkflow)
     source = wf.viewer[].vectors
-    source === :test && return wf.test.show_vectors[] ? wf.test.result[] : nothing
+    source === :test &&
+        return wf.test.show_vectors[] && !_test_of_other_frames(wf) ? wf.test.result[] : nothing
     source === :run && return isempty(wf.run.completed[]) ? nothing : last(wf.run.completed[])
     source === :disparity && return disparity_map(wf.calibration)
     return nothing
 end
+
+# Vectors over a picture that they were not measured on would mislead. A test
+# with changed settings still belongs to its frames.
+_test_of_other_frames(wf::AbstractWorkflow) = wf.test.inputs[] !== nothing && _inputs_stale(wf)
 
 """
     viewer_arrows(wf::AbstractWorkflow, space = viewer_image(wf).space)

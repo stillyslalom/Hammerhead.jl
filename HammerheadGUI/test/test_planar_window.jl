@@ -42,6 +42,11 @@
     @test finite(c.shafts[1][]) == 0
     test_pair!(wf; spawn = false)                # a new test shows them again
     @test wf.test.show_vectors[] && finite(c.shafts[1][]) == 2n
+    pair = wf.frames.pair[]                      # another pair hides them
+    select_pair!(wf.frames, pair == 1 ? 2 : 1)
+    @test wf.frames.pair[] != pair && finite(c.shafts[1][]) == 0
+    select_pair!(wf.frames, pair)
+    @test finite(c.shafts[1][]) == 2n
     set_step!(wf, :images)
     @test finite(c.shafts[1][]) == 0
     show_frame!(wf.frames, :b)                   # same size: data swap only

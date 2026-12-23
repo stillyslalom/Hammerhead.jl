@@ -109,7 +109,7 @@ function planar_canvas(wf::PlanarWorkflow)
     onany((_...) -> _draw_boxes!(c, wf), wf.viewer, wf.passes.passes, wf.passes.mode,
           wf.particles.predictor, fs.files, fs.pair, wf.roi)
     onany((_...) -> _draw_vectors!(c, wf), wf.viewer, wf.test.result, wf.test.show_vectors,
-          wf.run.completed)
+          wf.run.completed, fs.files, fs.pair_mode, fs.pair, wf.passes.mode)
     onany((_...) -> _draw_prepare!(c, wf), wf.viewer, ps.revision)
     onany((_...) -> _draw_particles!(c, wf), wf.viewer, wf.passes.mode, wf.particles.detected)
     _register_gestures!(c, wf)
