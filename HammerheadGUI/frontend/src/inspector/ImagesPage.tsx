@@ -19,7 +19,7 @@ function PlanarFrames() {
   return (
     <Section id="images.frames" title="Frames">
       <Buttons>
-        <Button text="Add frames…" primary={app.pairCount === 0} onClick={() => choose(openFrames("Add frames"), (paths) => call("hh_add_files", paths.join("\n")))} />
+        <Button text="Add frames…" primary={app.recordingPairs === 0} onClick={() => choose(openFrames("Add frames"), (paths) => call("hh_add_files", paths.join("\n")))} />
         <Button text="Clear" disabled={app.framesSummary === "no frames"} onClick={() => call("hh_clear_files")} />
         <span className="muted">{app.framesSummary}</span>
       </Buttons>
@@ -72,7 +72,7 @@ export function ImagesPage() {
       )}
       <Section id="images.pairs" title="Pairs">
         <ChoiceRow label="Pairing" options={PAIRINGS} value={app.pairMode} onPick={(mode) => call("hh_set_pair_mode", mode)} />
-        <ErrorText text={app.framesProblem} />
+        {(stereo ? app.camera1Frames + app.camera2Frames : app.frameCount) > 0 && <ErrorText text={app.framesProblem} />}
       </Section>
       <Section id="images.reuse" title="Earlier settings">
         <Buttons>

@@ -27,7 +27,7 @@ export function RunPage() {
       </Section>
       <Section id="run.start" title="Recording">
         <Buttons>
-          <Button text={runText(app.mode, app.pairCount, app.frameCount)} primary disabled={app.runRunning || app.analysisProblem !== ""} onClick={run} />
+          <Button text={runText(app.mode, app.recordingPairs, app.frameCount)} primary disabled={app.runRunning || app.analysisProblem !== ""} onClick={run} />
           <Button text="Cancel" disabled={!app.runRunning} onClick={() => call("hh_cancel_run")} />
         </Buttons>
         <Note tone="warning" text={app.runRunning ? "" : app.analysisProblem} />

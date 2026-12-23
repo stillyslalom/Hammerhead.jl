@@ -372,6 +372,20 @@ export class PlaneRenderer {
     this.instances(name, order, MARKER_SQUARE, count, { iPoint: [markers.points, 2], iColor: [markers.colors, 4, true], iSize: [markers.sizes, 1], iShape: [markers.shapes, 1] }, MARKER_VERTEX, MARKER_FRAGMENT, {});
   }
 
+  /** The graphics device and its driver, as the browser names them. */
+  get device(): string {
+    const gl = this.gl.getContext();
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    return String(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER));
+  }
+
+  /** The size of what is drawn, for the frame-rate measurement. */
+  get contents(): string {
+    const arrows = (this.meshes.get("arrows")?.geometry as InstancedBufferGeometry | undefined)?.instanceCount ?? 0;
+    const picture = this.picture === null ? "no picture" : `${this.picture.cols} × ${this.picture.rows} px`;
+    return `${picture}, ${arrows} vectors`;
+  }
+
   /** Whether every picture tile that the view needs has arrived. */
   get complete(): boolean {
     return this.requests.size === 0;

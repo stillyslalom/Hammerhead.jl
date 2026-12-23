@@ -24,10 +24,11 @@ export interface ConfirmPrompt {
   title: string;
   text: string;
   acceptText: string;
-  rejectText: string;
-  accept: () => void;
+  /** The second button. A dialog that only tells something has none. */
+  rejectText?: string;
+  accept?: () => void;
   /** Runs for the second button, and also when the dialog closes with Escape. */
-  reject: () => void;
+  reject?: () => void;
 }
 
 export interface Overlays {
@@ -173,7 +174,8 @@ function Dialog({
   accept: () => void;
   close: () => void;
   acceptText?: string;
-  cancelText?: string;
+  /** The second button, or `null` for none. */
+  cancelText?: string | null;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -192,9 +194,11 @@ function Dialog({
         <h2>{title}</h2>
         {children}
         <div className="dialog-buttons">
-          <button type="button" onClick={close}>
-            {cancelText}
-          </button>
+          {cancelText !== null && (
+            <button type="button" onClick={close}>
+              {cancelText}
+            </button>
+          )}
           <button type="submit" className="primary">
             {acceptText}
           </button>
@@ -209,17 +213,17 @@ function Dialog({
 function ConfirmDialog({ prompt, close }: { prompt: ConfirmPrompt; close: () => void }) {
   const answered = useRef(false);
   const finish = () => {
-    if (!answered.current) prompt.reject();
+    if (!answered.current) prompt.reject?.();
     close();
   };
   return (
     <Dialog
       title={prompt.title}
       acceptText={prompt.acceptText}
-      cancelText={prompt.rejectText}
+      cancelText={prompt.rejectText ?? null}
       accept={() => {
         answered.current = true;
-        prompt.accept();
+        prompt.accept?.();
       }}
       close={finish}
     >
