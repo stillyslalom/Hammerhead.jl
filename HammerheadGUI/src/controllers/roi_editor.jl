@@ -111,5 +111,5 @@ function roi_summary(ed::ROIEditor)
     roi = ed.roi[]
     text = roi === nothing ? "full image" :
         "rows $(first(roi.rows)):$(last(roi.rows)), columns $(first(roi.cols)):$(last(roi.cols)) ($(length(roi.rows)) × $(length(roi.cols)) px)"
-    return ed.anchor[] === nothing ? text : text * "\nclick the opposite corner"
+    return ed.anchor[] === nothing ? text : text * "\nfirst corner placed"
 end

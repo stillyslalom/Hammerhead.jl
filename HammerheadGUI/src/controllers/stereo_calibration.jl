@@ -395,13 +395,13 @@ function _fit_summary(cal::StereoCalibration)
         cr === nothing && continue
         cam = cr.camera[]
         if cam === nothing
-            push!(parts, "camera $k: no fit")
+            push!(parts, "Camera $k: no fit")
         else
             q = calibration_quality(cam, cr.grids, cr.zs)
-            push!(parts, "camera $k: $(nplanes(cr)) planes, rms $(_fmt(q.rms)) px")
+            push!(parts, "Camera $k: $(nplanes(cr)) planes, rms $(_fmt(q.rms)) px")
         end
     end
-    return "$(cal.model[]) fit · " * join(parts, " · ")
+    return "$(cal.model[]) fit. " * join(parts, ". ")
 end
 
 # A new model refits the existing reviews (no new detection).
@@ -483,7 +483,7 @@ two-camera calibration.
 function open_calibration!(cal::StereoCalibration, path::AbstractString)
     dws = load_calibration(path)
     length(dws) == 2 ||
-        throw(ArgumentError("$(basename(path)) holds $(length(dws)) cameras; a stereo rig has 2"))
+        throw(ArgumentError("$(basename(path)) holds $(length(dws)) cameras instead of 2"))
     cal.fit_generation[] += 1
     cal.fitting[] && (cal.fitting[] = false)
     for k in (1, 2)
@@ -513,7 +513,7 @@ function save_calibration_file(cal::StereoCalibration, path::AbstractString)
     dws = cal.dewarpers[]
     dws === nothing && throw(ArgumentError("there is no calibration to save: build the dewarp grid first"))
     save_calibration(path, dws...)
-    cal.grid_status[] = grid_summary(cal) * " · saved to $(basename(path))"
+    cal.grid_status[] = grid_summary(cal) * ". Saved to $(basename(path))"
     return path
 end
 
@@ -551,7 +551,7 @@ function grid_summary(cal::StereoCalibration)
     grid = dws[1].grid
     ny, nx = size(grid)
     u = cal.length_unit[]
-    return "dewarp grid $nx×$ny nodes · spacing $(_fmt(abs(step(grid.x)))) $u · z = $(_fmt(grid.z)) $u"
+    return "dewarp grid $nx×$ny nodes, spacing $(_fmt(abs(step(grid.x)))) $u, z = $(_fmt(grid.z)) $u"
 end
 
 """
@@ -563,7 +563,7 @@ and whether the fit is out of date.
 function calibration_summary(cal::StereoCalibration)
     cal.dewarpers[] === nothing && return isempty(cal.fit_status[]) ? "not calibrated" : cal.fit_status[]
     s = grid_summary(cal)
-    cal.selfcal_applied[] && (s *= " · self-calibrated")
+    cal.selfcal_applied[] && (s *= ", self-calibrated")
     return s
 end
 
@@ -583,7 +583,7 @@ function apply_selfcal!(cal::StereoCalibration)
         return false
     end
     (cur === nothing || cur[1] !== s.source[1] || cur[2] !== s.source[2]) &&
-        (cal.selfcal_status[] = "the dewarpers changed since the self-calibration; run it again"; return false)
+        (cal.selfcal_status[] = "out of date: the dewarpers changed"; return false)
     _set_dewarpers!(cal, s.dewarpers, true)
     cal.selfcal_status[] = "applied the self-calibration"
     return true

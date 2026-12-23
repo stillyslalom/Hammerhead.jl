@@ -7,7 +7,7 @@ export function RunPanel() {
   if (!app.runRunning && app.runDone === 0 && app.runStatus === "") {
     return (
       <div className="inspector output">
-        <Note text="Nothing has run in this session." />
+        <Note text="Not run yet" />
       </div>
     );
   }

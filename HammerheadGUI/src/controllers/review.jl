@@ -120,5 +120,5 @@ function review_title(rv::ReviewSession)
     scale === nothing && return nothing
     ex = rv.wf.explorer[]
     return "disparity camera 1 → 2, pass $(ex.frame[]) of $(length(rv.report.passes))" *
-           " · arrows ×$(number_text(round(scale; sigdigits = 2)))"
+           ", arrows ×$(number_text(round(scale; sigdigits = 2)))"
 end

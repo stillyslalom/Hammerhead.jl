@@ -1,6 +1,6 @@
 import { useApp, useCall } from "../session/session";
 import { OPEN_SETTINGS, openFrames, useChooseFile } from "../shell/files";
-import { Button, Buttons, ChoiceRow, ErrorText, Note, Pages, Section } from "./controls";
+import { Button, Buttons, ChoiceRow, ErrorText, Heading, Pages, Section } from "./controls";
 import { PatternRows } from "./PatternRows";
 
 const RECORDINGS = [
@@ -53,15 +53,8 @@ export function ImagesPage() {
   const stereo = app.modality === "stereo";
   return (
     <>
-      <h2>Images</h2>
+      <Heading title="Images" help="images.frames" />
       <Pages label="Recording" pages={RECORDINGS} value={app.modality} onPick={(key) => key !== app.modality && call("hh_set_modality", key)} />
-      <Note
-        text={
-          stereo
-            ? "Add each camera's frames in acquisition order. Frame i of camera 1 and of camera 2 must show the same instant."
-            : "Add the recording's frames in acquisition order. Particles should shift slightly between frames A and B, not jump."
-        }
-      />
       {stereo ? (
         <>
           <CameraFrames camera={1} />
@@ -70,15 +63,14 @@ export function ImagesPage() {
       ) : (
         <PlanarFrames />
       )}
-      <Section id="images.pairs" title="Pairs">
+      <Section id="images.pairs" title="Pairs" help="images.pairs">
         <ChoiceRow label="Pairing" options={PAIRINGS} value={app.pairMode} onPick={(mode) => call("hh_set_pair_mode", mode)} />
         {(stereo ? app.camera1Frames + app.camera2Frames : app.frameCount) > 0 && <ErrorText text={app.framesProblem} />}
       </Section>
-      <Section id="images.reuse" title="Earlier settings">
+      <Section id="images.reuse" title="Earlier settings" help="images.reuse">
         <Buttons>
-          <Button text="Reuse settings…" tip="Take the settings of a saved settings file, or of an earlier run's results file" onClick={() => choose(OPEN_SETTINGS, ([path]) => call("hh_open_settings", path))} />
+          <Button text="Reuse settings…" tip="From a settings file or a results file" onClick={() => choose(OPEN_SETTINGS, ([path]) => call("hh_open_settings", path))} />
         </Buttons>
-        <Note text="Preprocessing, mask, passes, and scale from a saved file or earlier results" />
       </Section>
     </>
   );

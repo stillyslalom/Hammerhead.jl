@@ -188,10 +188,10 @@ A test summary in a few words, for the step rail.
 """
 function test_brief(s::NamedTuple)
     k = get(s, :kind, :piv)
-    k === :tracking && return @sprintf("%d tracks through %d frames · %.2f s", s.tracks, s.frames, s.seconds)
-    k === :ptv && return @sprintf("%d matches, %.0f %% valid · %.2f s", s.matches,
+    k === :tracking && return @sprintf("%d tracks through %d frames, %.2f s", s.tracks, s.frames, s.seconds)
+    k === :ptv && return @sprintf("%d matches, %.0f%% valid, %.2f s", s.matches,
                                   100 * (isfinite(s.valid_fraction) ? s.valid_fraction : 0.0), s.seconds)
-    return @sprintf("%.0f %% valid · %.2f s", 100 * s.valid_fraction, s.seconds)
+    return @sprintf("%.0f%% valid, %.2f s", 100 * s.valid_fraction, s.seconds)
 end
 
 test_summary(pt::PairTest) =
@@ -209,7 +209,7 @@ end
 Readable lines for a `test_summary`, with changes from `previous`.
 """
 function summary_lines(s::NamedTuple; previous = nothing)
-    pct(x) = isfinite(x) ? @sprintf("%.1f %%", 100x) : "–"
+    pct(x) = isfinite(x) ? @sprintf("%.1f%%", 100x) : "–"
     num(x) = isfinite(x) ? @sprintf("%.2f", x) : "–"
     # compare only with a previous test of the same kind
     kind = get(s, :kind, :piv)
@@ -222,37 +222,37 @@ function summary_lines(s::NamedTuple; previous = nothing)
         lines = ["Particles: $(s.particles_a) in frame A, $(s.particles_b) in frame B",
                  "Matches: $(s.matches) ($(pct(s.match_fraction)) of frame A)" *
                      delta(:match_fraction, signed_pct),
-                 "Valid matches: $(s.valid) ($(pct(s.valid_fraction))) · flagged: $(s.flagged)" *
+                 "Valid matches: $(s.valid) ($(pct(s.valid_fraction))). Flagged: $(s.flagged)" *
                      delta(:valid_fraction, signed_pct),
-                 "Median displacement: $(num(s.displacement)) px · median match residual: $(num(s.residual)) px"]
+                 "Median displacement: $(num(s.displacement)) px. Median match residual: $(num(s.residual)) px"]
         # without a predictor the search is centered on the particle itself; with
         # one, matches far from the prediction point to a poor predictor
         if s.predictor === :none && isfinite(s.displacement) && s.displacement > 0.8 * s.search_radius
-            push!(lines, "Displacements approach the search radius ($(num(s.search_radius)) px): " *
-                         "use the PIV predictor or a larger radius")
+            push!(lines, "Displacements approach the search radius ($(num(s.search_radius)) px). " *
+                         "Use the PIV predictor or a larger radius")
         elseif s.predictor === :piv && isfinite(s.residual) && s.residual > 0.5 * s.search_radius
             push!(lines, "Matches sit far from the PIV prediction (search radius " *
-                         "$(num(s.search_radius)) px): check the predictor passes or widen the search")
+                         "$(num(s.search_radius)) px). Check the predictor passes or widen the search")
         end
         push!(lines, @sprintf("Time: %.2f s", s.seconds))
         return lines
     elseif kind === :tracking
         return ["Tracks: $(s.tracks) through $(s.frames) frames (at least $(s.min_track_length) observations each)" *
                     delta(:tracks, d -> @sprintf("%+d", d)),
-                "Mean length: $(num(s.mean_length)) observations · longest: $(s.longest)",
+                "Mean length: $(num(s.mean_length)) observations. Longest: $(s.longest)",
                 "Gaps bridged: $(s.gaps)",
                 @sprintf("Time: %.2f s", s.seconds)]
     end
     lines = ["Valid vectors: $(s.valid) of $(s.vectors - s.masked) ($(pct(s.valid_fraction)))" *
                  delta(:valid_fraction, signed_pct),
-             "Flagged: $(s.flagged) · masked: $(s.masked)",
+             "Flagged: $(s.flagged). Masked: $(s.masked)",
              "Median peak ratio: $(num(s.peak_ratio))" * delta(:peak_ratio, signed)]
     isfinite(s.sigma) &&
         push!(lines, "Median uncertainty: $(num(s.sigma)) $(get(s, :sigma_unit, "px"))" * delta(:sigma, signed))
     if isfinite(s.max_displacement)
         line = "Largest displacement: $(num(s.max_displacement)) px"
         s.max_displacement > s.quarter_window &&
-            (line *= "; above ¼ of the final window ($(num(s.quarter_window)) px); use a larger first window")
+            (line *= ". This exceeds ¼ of the final window ($(num(s.quarter_window)) px). Use a larger first window")
         push!(lines, line)
     end
     push!(lines, @sprintf("Time: %.2f s", s.seconds))
@@ -367,8 +367,8 @@ function _finish_run!(rs::RunState, output, outcome)
         rs.mode[] === :tracking ? "done: $(_ntracks(rs)) tracks through $(rs.pairs[]) frames" * to :
         "done: $n pairs" * to
     elseif outcome === :canceled
-        rs.mode[] === :ensemble ? "canceled; an ensemble keeps no partial result" :
-        rs.mode[] === :tracking ? "canceled; tracking keeps no partial result" :
+        rs.mode[] === :ensemble ? "canceled. An ensemble keeps no partial result" :
+        rs.mode[] === :tracking ? "canceled. Tracking keeps no partial result" :
                                   "canceled after $n of $total pairs"
     else
         "failed: " * _errmsg(outcome)
@@ -385,7 +385,7 @@ _ntracks(rs::RunState) =
     run_progress(rs::RunState) -> String
 
 The batch's progress in words: `"3 of 10 pairs"` for a sequence;
-`"ensemble of 10 pairs · pass 2 of 3 · 4 of 10 pairs"` for an ensemble (with
+`"ensemble of 10 pairs, pass 2 of 3, 4 of 10 pairs"` for an ensemble (with
 the camera for stereo).
 """
 function run_progress(rs::RunState)
@@ -397,9 +397,9 @@ function run_progress(rs::RunState)
     rounds = total ÷ n
     r = min(done ÷ n + 1, rounds)
     passes = max(rounds ÷ rs.cameras[], 1)
-    txt = "ensemble of $n pairs · "
-    rs.cameras[] > 1 && (txt *= "camera $((r - 1) ÷ passes + 1) · ")
-    return txt * "pass $((r - 1) % passes + 1) of $passes · $(done - (r - 1) * n) of $n pairs"
+    txt = "ensemble of $n pairs, "
+    rs.cameras[] > 1 && (txt *= "camera $((r - 1) ÷ passes + 1), ")
+    return txt * "pass $((r - 1) % passes + 1) of $passes, $(done - (r - 1) * n) of $n pairs"
 end
 
 """
@@ -421,5 +421,5 @@ function run_eta(rs::RunState)
     el = time() - rs.started[]
     rem = el / done * (total - done)
     fmt(t) = t < 90 ? @sprintf("%.0f s", t) : t < 5400 ? @sprintf("%.0f min", t / 60) : @sprintf("%.1f h", t / 3600)
-    return "$(fmt(el)) elapsed · about $(fmt(rem)) left"
+    return "$(fmt(el)) elapsed, about $(fmt(rem)) left"
 end

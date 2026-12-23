@@ -3,7 +3,7 @@ import { OPERATIONS } from "../protocol";
 import { useApp, useCall, useRows } from "../session/session";
 import { OPEN_MASK, OPEN_RULER, SAVE_MASK, openMasks, useChooseFile } from "../shell/files";
 import { usePickPanes } from "../shell/panes";
-import { Button, Buttons, CheckRow, Choice, ErrorText, Note, NumberRow, Pages, Row, Section, StatusNote, TextRow } from "./controls";
+import { Button, Buttons, CheckRow, Choice, ErrorText, Heading, Note, NumberRow, Pages, Row, Section, StatusNote, TextRow } from "./controls";
 import { EditBox } from "./EditBox";
 import { PatternRows } from "./PatternRows";
 
@@ -33,7 +33,7 @@ function PreprocessSteps() {
   const call = useCall();
   const steps = useRows("prepModel");
   const split = (text: string) => (text === "" ? [] : text.split("|"));
-  if (steps.length === 0) return <Note text="No preprocessing. The analysis uses the frames as they are." />;
+  if (steps.length === 0) return null;
   return (
     <ol className="prep-steps">
       {steps.map((step) => {
@@ -51,7 +51,7 @@ function PreprocessSteps() {
               <button type="button" className="square" title="Run later" disabled={step.number === steps.length} onClick={() => call("hh_move_step", step.number, 1)}>
                 ↓
               </button>
-              <button type="button" className="square" title="Remove this step" onClick={() => call("hh_remove_step", step.number)}>
+              <button type="button" className="square" title="Remove step" onClick={() => call("hh_remove_step", step.number)}>
                 ✕
               </button>
             </div>
@@ -84,10 +84,9 @@ function PreprocessPage() {
   };
   return (
     <>
-      <Section id="prepare.steps" title="Preprocessing">
-        <Note text="Steps run in order on every frame before correlation, exactly as listed." />
-        {stereo && <CheckRow label="Separate steps per camera" tip="Turning this off keeps camera 1's steps, without its background" checked={app.separatePreprocessing} onToggle={(on) => call("hh_set_separate_preprocessing", on)} />}
-        {stereo && <Note text={app.separatePreprocessing ? `Camera ${app.camera}'s steps` : "One list for both cameras"} />}
+      <Section id="prepare.steps" title="Preprocessing" help="prepare.steps">
+        {stereo && <CheckRow label="Separate steps per camera" checked={app.separatePreprocessing} onToggle={(on) => call("hh_set_separate_preprocessing", on)} />}
+        {stereo && <Note text={app.separatePreprocessing ? `Camera ${app.camera}` : "Both cameras"} />}
         <PreprocessSteps />
         <Buttons>
           <Choice options={options} value={adding} onPick={setAdding} />
@@ -101,14 +100,13 @@ function PreprocessPage() {
           <Button text="Show processed" disabled={app.viewerImage === "processed"} onClick={() => show("processed")} />
         </Buttons>
       </Section>
-      <Section id="prepare.background" title="Background">
+      <Section id="prepare.background" title="Background" help="prepare.background">
         {canEstimate ? (
           <>
             <NumberRow label="From the first" unit="frames" value={frames} min={1} max={1000} onPick={setFrames} />
             <Buttons>
               <Button
                 text="Estimate background"
-                tip={stereo ? "Each camera's pixel-wise minimum over its first frames, subtracted first" : "Pixel-wise minimum of the first frames, subtracted as the first step"}
                 disabled={app.backgroundRunning || app.recordingPairs === 0}
                 onClick={() => call("hh_estimate_background", frames)}
               />
@@ -119,8 +117,7 @@ function PreprocessPage() {
           <Note text={app.backgroundNote} />
         )}
       </Section>
-      <Section id="prepare.probe" title="Correlation probe">
-        <Note text="Click the image to correlate one window of the processed pair there. A clear peak in several places (ratio well above 1.5) means that the preprocessing suits the images." />
+      <Section id="prepare.probe" title="Correlation probe" help="prepare.probe">
         <NumberRow label="Window" unit="px" value={app.probeWindow} min={8} max={1024} step={8} onPick={(value) => call("hh_set_probe_window", value)} />
         <Buttons>
           <ToolButton tool="probe" text="Probe on the image" disabled={!app.hasFrameSize} />
@@ -142,13 +139,12 @@ function MaskPage() {
   const act = (name: string) => () => call("hh_mask_action", name);
   return (
     <>
-      <Section id="mask.draw" title="Mask">
-        <Note text="Draw polygons over regions without valid particles (walls, reflections, shadows). Click to add vertices and right-click to close the polygon. Backspace undoes a vertex, and Escape cancels. Click inside a polygon to select it, and Delete removes it." />
+      <Section id="mask.draw" title="Mask" help="prepare.mask">
         <Buttons>
           <ToolButton tool="mask" text="Draw on the image" disabled={!app.hasFrameSize} />
           <Button
             text="New hole"
-            tip="The next polygon restores an area inside an excluded region"
+            tip="Restore an area inside the mask"
             disabled={!app.hasFrameSize || app.maskDrawing}
             onClick={() => {
               pick("mask");
@@ -162,8 +158,8 @@ function MaskPage() {
         </Buttons>
         <NumberRow label="Margin" unit="px" value={margin} min={1} max={64} disabled={!app.hasMask} onPick={setMargin} />
         <Buttons>
-          <Button text="Grow" tip="Widen the excluded area. Polygons become a fixed raster mask" disabled={!app.hasMask} onClick={() => call("hh_mask_morph", "grow", margin)} />
-          <Button text="Shrink" tip="Narrow the excluded area. Polygons become a fixed raster mask" disabled={!app.hasMask} onClick={() => call("hh_mask_morph", "shrink", margin)} />
+          <Button text="Grow" tip="Widen the mask. Converts polygons to pixels" disabled={!app.hasMask} onClick={() => call("hh_mask_morph", "grow", margin)} />
+          <Button text="Shrink" tip="Narrow the mask. Converts polygons to pixels" disabled={!app.hasMask} onClick={() => call("hh_mask_morph", "shrink", margin)} />
         </Buttons>
         <Note text={app.maskStatus} />
         <Buttons>
@@ -172,11 +168,10 @@ function MaskPage() {
         </Buttons>
       </Section>
       {!stereo && (
-        <Section id="mask.frames" title="Per-frame mask images" collapsed={app.frameMaskCount === 0}>
-          <Note text="For a moving boundary: one mask image per frame (white = excluded), in frame order. Each pair is analyzed with both of its frames' mask images and the mask above. They are input data like the frames, and the settings do not save them." />
+        <Section id="mask.frames" title="Per-frame mask images" help="prepare.frame_masks" collapsed={app.frameMaskCount === 0}>
           <PatternRows camera={3} noun="mask images" />
           <Buttons>
-            <Button text="Add mask images…" onClick={() => choose(openMasks("Add mask images (one per frame, white = excluded)"), (paths) => call("hh_add_frame_masks", paths.join("\n")))} />
+            <Button text="Add mask images…" onClick={() => choose(openMasks("Add mask images"), (paths) => call("hh_add_frame_masks", paths.join("\n")))} />
             <Button text="Clear" disabled={app.frameMaskCount === 0} onClick={() => call("hh_clear_frame_masks")} />
           </Buttons>
           <Note text={app.frameMasksInfo} />
@@ -194,9 +189,8 @@ function RegionPage() {
   useEffect(() => setBounds([r1, r2, c1, c2]), [r1, r2, c1, c2]);
   const box = (k: number, label: string) => <EditBox className="short" aria-label={label} value={bounds[k]} disabled={!app.hasFrameSize} onCommit={(text) => setBounds(bounds.map((old, j) => (j === k ? text : old)))} />;
   return (
-    <Section id="region" title="Region of interest">
-      <Note text="Analyze only part of each frame. Click two opposite corners on the image, or enter the bounds as inclusive pixels. Vectors keep the coordinates of the whole image." />
-      {app.particleMode && <Note tone="warning" text="Particle analysis covers whole frames. Clear the region, and mask the parts to leave out instead." />}
+    <Section id="region" title="Region of interest" help="prepare.region">
+      {app.particleMode && <Note tone="warning" text="Particle analysis uses whole frames" />}
       <Row label="Rows (y)">
         <span className="inline">
           {box(0, "First row")} to {box(1, "Last row")}
@@ -227,14 +221,7 @@ function ScalePage() {
   const set = (field: string) => (text: string) => call("hh_set_scale", field, text);
   return (
     <>
-      <Section id="scale" title="Physical scale">
-        <Note
-          text={
-            stereo
-              ? `Stereo vectors are in the calibration's world units (${app.scaleWorldUnit}) per frame. Enter the time between exposures to show velocities.`
-              : "Attach a physical scale so that results show positions and velocities in physical units. Without one, they stay in pixels and frames."
-          }
-        />
+      <Section id="scale" title="Physical scale" help="prepare.scale">
         {!stereo && <TextRow label="Pixel size" placeholder="e.g. 0.02" value={app.scalePixelSize} onCommit={set("pixel_size")} />}
         <TextRow label="Length unit" placeholder={stereo ? app.scaleWorldUnit : "mm"} value={app.scaleLengthUnit} onCommit={set("length_unit")} />
         <TextRow label="Time between frames" placeholder="e.g. 0.001" value={app.scaleDt} onCommit={set("dt")} />
@@ -246,12 +233,11 @@ function ScalePage() {
         <ErrorText text={app.scaleError} />
       </Section>
       {!stereo && (
-        <Section id="scale.measure" title="Measure the pixel size">
-          <Note text="Click two points of known separation on the image (a ruler or calibration target), then enter their distance. A ruler photographed separately at the frames' magnification can be loaded instead." />
+        <Section id="scale.measure" title="Pixel size" help="prepare.measure">
           <Buttons>
             <ToolButton tool="scale" text="Measure on the image" disabled={!app.hasFrameSize} />
             <Button
-              text="Load a ruler image…"
+              text="Load ruler image…"
               onClick={() =>
                 choose(OPEN_RULER, ([path]) => {
                   call("hh_load_ruler", path);
@@ -261,7 +247,7 @@ function ScalePage() {
               }
             />
             <Button
-              text="Use the frames"
+              text="Use frames"
               disabled={app.rulerName === ""}
               onClick={() => {
                 call("hh_clear_ruler");
@@ -295,7 +281,7 @@ export function PreparePage() {
   const Page = SUBPAGES[app.preparePage] ?? PreprocessPage;
   return (
     <>
-      <h2>Prepare</h2>
+      <Heading title="Prepare" />
       <Pages label="Prepare" pages={app.modality === "stereo" ? TABS.filter((tab) => tab.key !== "roi") : TABS} value={app.preparePage} onPick={(key) => call("hh_set_prepare_page", key)} />
       <Page />
     </>

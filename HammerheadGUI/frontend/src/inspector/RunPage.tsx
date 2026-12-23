@@ -1,12 +1,7 @@
 import { useApp, useCall } from "../session/session";
 import { SAVE_RESULTS, useChooseFile } from "../shell/files";
 import { runText, useRun } from "../shell/TopBar";
-import { Button, Buttons, Note, Section, TextRow } from "./controls";
-
-const NOTES: Record<string, string> = {
-  ensemble: "Pools the correlations of every pair into one result. Canceling stops after the pair in progress and keeps no result.",
-  tracking: "Tracks particles through every frame in order. Canceling stops at the next frame and keeps no result.",
-};
+import { Button, Buttons, Heading, Note, Section, TextRow } from "./controls";
 
 export function RunPage() {
   const app = useApp();
@@ -15,15 +10,13 @@ export function RunPage() {
   const run = useRun();
   return (
     <>
-      <h2>Run</h2>
-      <Note text={NOTES[app.mode] ?? "Processes every pair and writes each result as it finishes. The results viewer shows the latest pair. Canceling keeps the pairs that are finished."} />
-      <Section id="run.output" title="Output file">
-        <TextRow label="File" value={app.outputPath} placeholder="Keep results in memory only" disabled={app.runRunning} onCommit={(text) => call("hh_set_output", text)} />
+      <Heading title="Run" help="run.run" />
+      <Section id="run.output" title="Output file" help="run.output">
+        <TextRow label="File" value={app.outputPath} placeholder="In memory only" disabled={app.runRunning} onCommit={(text) => call("hh_set_output", text)} />
         <Buttons>
           <Button text="Browse…" disabled={app.runRunning} onClick={() => choose({ ...SAVE_RESULTS, title: "Results file" }, ([path]) => call("hh_set_output", path))} />
-          <Button text="Clear" tip="Keep results in memory only" disabled={app.runRunning || app.outputPath === ""} onClick={() => call("hh_set_output", "")} />
+          <Button text="Clear" tip="Keep results in memory" disabled={app.runRunning || app.outputPath === ""} onClick={() => call("hh_set_output", "")} />
         </Buttons>
-        <Note text="The file also holds the settings that produced the results." />
       </Section>
       <Section id="run.start" title="Recording">
         <Buttons>
@@ -34,11 +27,10 @@ export function RunPage() {
         <Note text={app.runRunning ? app.runProgress : app.runStatus} />
         {app.resultsInMemory && (
           <>
-            <Note text="The last run's results are in memory only." />
+            <Note text="Results not saved to a file" />
             <Buttons>
               <Button
-                text={app.outputPath !== "" ? "Save results to the output file" : "Save results…"}
-                tip="Write the results kept in memory, with their settings, without running again"
+                text={app.outputPath !== "" ? "Save to output file" : "Save results…"}
                 onClick={() => (app.outputPath !== "" ? call("hh_save_run_results", "") : choose(SAVE_RESULTS, ([path]) => call("hh_save_run_results", path)))}
               />
             </Buttons>

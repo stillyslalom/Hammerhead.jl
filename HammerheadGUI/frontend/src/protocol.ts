@@ -79,7 +79,6 @@ export interface Properties {
   calError: string;
   calFitStale: boolean;
   calFitStatus: string;
-  calFitted: boolean;
   calFitting: boolean;
   calGridSpacing: string;
   calGridStatus: string;

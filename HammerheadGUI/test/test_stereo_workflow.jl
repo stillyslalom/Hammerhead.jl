@@ -140,7 +140,7 @@
         sw = StereoWorkflow(; files1, files2, dewarpers = dws)
         f1, f2 = sw.frames1, sw.frames2
         @test frames_problem(sw) === nothing
-        @test frames_summary(sw) == "6 frames per camera · 3 pairs · 512×512 px"
+        @test frames_summary(sw) == "6 frames per camera, 3 pairs, 512×512 px"
         @test step_status(sw, :images) == (:ok, frames_summary(sw))
         select_pair!(f2, 3)
         @test f1.pair[] == 3 && current_pair(f1)[1] === files1[5]
@@ -261,7 +261,7 @@
             start_run!(sw; spawn = false)
             @test sw.run.status[] == "done: ensemble of 3 pairs → ensemble.jld2"
             @test sw.run.progress[] == (6npass, 6npass)          # both cameras
-            @test "ensemble of 3 pairs · camera 2 · pass 1 of $npass · 1 of 3 pairs" in texts
+            @test "ensemble of 3 pairs, camera 2, pass 1 of $npass, 1 of 3 pairs" in texts
             @test sw.results_path[] == ens && nframes(sw.explorer[]) == 1
             saved = only(load_results(ens))
             @test saved isa StereoPIVResult && load_recipe(ens) == workflow_recipe(sw)
@@ -275,7 +275,7 @@
             on(p -> p[1] == 2 && cancel_run!(sw), sw.run.progress)
             sw.run.output_path[] = joinpath(dir, "ensemble_cancel.jld2")
             start_run!(sw; spawn = false)
-            @test sw.run.status[] == "canceled; an ensemble keeps no partial result"
+            @test sw.run.status[] == "canceled. An ensemble keeps no partial result"
             @test isempty(sw.run.completed[]) && !isfile(joinpath(dir, "ensemble_cancel.jld2"))
         end
     end
@@ -312,7 +312,7 @@
         end
         @test canvas_alt_click!(sw)
         @test sw.mask[] == polygon_mask(gsz, [(20, 10), (60, 10), (60, 50)])
-        @test step_status(sw, :prepare) == (:ok, "1 preprocessing step · mask")
+        @test step_status(sw, :prepare) == (:ok, "1 preprocessing step, mask")
         mktempdir() do dir
             path = save_mask_file(sw, joinpath(dir, "mask.png"))
             sw.mask[] = nothing
@@ -417,7 +417,7 @@
         s = scal.selfcal[]
         @test s !== nothing && s.source[1] === dws[1]
         @test s.report.passes[1].plane.a ≈ sheet atol = 0.05
-        @test s.report.converged && occursin("pass 1", scal.selfcal_status[])
+        @test s.report.converged && occursin("Pass 1", scal.selfcal_status[])
         @test !test_stale(sw)
         @test apply_selfcal!(sw) && scal.selfcal_applied[]
         @test scal.dewarpers[][1] === s.dewarpers[1]

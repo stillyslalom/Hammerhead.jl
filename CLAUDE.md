@@ -533,6 +533,19 @@ workflow, so it reuses the presenter, layers, and commands. The property `review
 its kind, and the page then shows `review/ReviewPage.tsx` instead of the docked panes.
 WebKit and Chromium differ in layout: check a change of the pane styles in both.
 
+GUI text follows BriareusGUI's rules. `frontend/src/help/help.test.ts` and
+`test_presenter.jl` check most of them:
+- The settings pages show controls and states, and contain no instructions or
+  explanations. An explanation is a topic of Help (`frontend/src/help/topics.ts`), and
+  `help="page.topic"` on a `Section`, `Heading`, or row draws the ⓘ that opens it.
+- A tooltip is one short line, with a second line only for another gesture
+  (`Click to …\nRight-click …`).
+- Never use a middle dot. Commas separate short parallel phrases, periods separate facts,
+  and a semicolon or colon chain never packs several facts into one line.
+- Labels and unit columns are bare: no leading article ("Reset layout"), no
+  parenthetical explanation, and no `1 = off` beside a field.
+- No space before `%`, no Julia syntax, and no "we" or "you".
+
 Gestures are controller functions: canvases register one Makie interaction
 that turns left/right clicks into `canvas_click!(wf, x, y)` /
 `canvas_alt_click!(wf)` (and keys into `canvas_key!`), consumed only when the

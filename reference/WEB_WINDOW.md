@@ -110,7 +110,7 @@ npm run window                    # the Tauri window; `npm run window:build` for
 ```
 
 Add the 2048² pair, set the passes to the medium preset, which gives about 16,000
-vectors, and choose *Test pair 1*. Then choose *View*, *Measure the frame rate*. The
+vectors, and choose *Test pair 1*. Then choose *View*, *Measure frame rate*. The
 dialog reports the rate, the slowest frames, and the graphics device, which must
 not be a software renderer. Repeat with the 29-megapixel pair. In a Linux
 container with software rendering and Chromium, the 29-megapixel pair appeared in

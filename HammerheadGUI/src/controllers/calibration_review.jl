@@ -151,33 +151,24 @@ end
 """
     selfcal_summary(report::SelfCalibrationReport) -> String
 
-Summarize each pass's disparity magnitudes and RMS, fitted planes,
-convergence, and cumulative rigid correction. When the residual RMS remains
-above tolerance, inspect the spatial disparity maps for patterns.
+Summarize each pass's disparity (median magnitude and RMS), fitted plane
+`z = a + b*X + c*Y`, and triangulation error, then the cumulative rigid correction with
+its shift in world units, and the convergence. When the residual RMS remains above
+tolerance, inspect the spatial disparity maps for patterns.
 """
 function selfcal_summary(report::SelfCalibrationReport)
     lines = String[]
     for (k, p) in enumerate(report.passes)
-        s = "pass $k: disparity median magnitude $(_fmt(p.disparity_median)) px, " *
-            "RMS $(_fmt(p.disparity_rms)) px ($(p.n_vectors) vectors)"
-        if p.plane === nothing
-            s *= ", no correction"
-        else
-            s *= "\n  plane a = $(_fmt(p.plane.a)), b = $(_fmt(p.plane.b)), " *
-                 "c = $(_fmt(p.plane.c)); triangulation rms $(_fmt(p.triangulation_rms)) px"
-        end
-        push!(lines, s)
-    end
-    if report.converged
-        push!(lines, "converged (RMS tolerance $(_fmt(report.tol)) px)")
-    else
-        advice = isempty(report.disparity_maps) ?
-                 "rerun with keep_disparity_maps = true to inspect spatial residuals" :
-                 "inspect the final disparity map for spatial residuals"
-        push!(lines, "not converged (RMS above $(_fmt(report.tol)) px); $advice")
+        push!(lines, "Pass $k: median magnitude $(_fmt(p.disparity_median)) px, " *
+                     "rms $(_fmt(p.disparity_rms)) px, $(p.n_vectors) vectors")
+        push!(lines, p.plane === nothing ? "  no correction" :
+              "  plane a = $(_fmt(p.plane.a)), b = $(_fmt(p.plane.b)), c = $(_fmt(p.plane.c)), " *
+              "triangulation rms $(_fmt(p.triangulation_rms)) px")
     end
     angle = acosd(clamp((LinearAlgebra.tr(report.R) - 1) / 2, -1.0, 1.0))
-    push!(lines, "correction: rotation $(_fmt(angle))°, shift $(_fmt(LinearAlgebra.norm(report.t))) (world units)")
+    push!(lines, "Correction: rotation $(_fmt(angle))°, shift $(_fmt(LinearAlgebra.norm(report.t)))",
+          report.converged ? "Converged (rms below $(_fmt(report.tol)) px)" :
+          "Not converged (rms above $(_fmt(report.tol)) px)")
     return join(lines, "\n")
 end
 

@@ -250,11 +250,11 @@ function frames_summary(wf::StereoWorkflow)
     (n1 == 0 && n2 == 0) && return "no frames"
     np = npairs(wf)
     txt = (n1 == n2 ? "$n1 frames per camera" : "$n1 + $n2 frames") *
-          " · $np pair" * (np == 1 ? "" : "s")
+          ", $np pair" * (np == 1 ? "" : "s")
     s1, s2 = frame_size(wf.frames1), frame_size(wf.frames2)
     px(s) = "$(s[2])×$(s[1]) px"
     if s1 !== nothing && s2 !== nothing
-        txt *= s1 == s2 ? " · " * px(s1) : " · " * px(s1) * " / " * px(s2)
+        txt *= s1 == s2 ? ", " * px(s1) : ", " * px(s1) * " / " * px(s2)
     end
     return txt
 end
@@ -366,7 +366,7 @@ function _finish_selfcal!(cal::StereoCalibration, g::Int, source, out)
     end
     cur = cal.dewarpers[]
     if cur === nothing || cur[1] !== source[1] || cur[2] !== source[2]
-        cal.selfcal_status[] = "the dewarpers changed during the self-calibration; run it again"
+        cal.selfcal_status[] = "out of date: the dewarpers changed"
         return cal
     end
     d1, d2, report = out.value
@@ -453,7 +453,7 @@ function _step_status(wf::StereoWorkflow, step::Symbol)
         isempty(status) || return (:attention, status)
         parts = _prepare_parts(wf)
         wf.scale[] === nothing || push!(parts, "scaled")
-        return (:ok, isempty(parts) ? "no preprocessing, no mask" : join(parts, " · "))
+        return (:ok, isempty(parts) ? "no preprocessing, no mask" : join(parts, ", "))
     end
     throw(ArgumentError("unknown step :$step"))
 end

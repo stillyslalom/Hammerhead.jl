@@ -239,7 +239,7 @@ function _draw_calibration!(c::StereoCanvas, wf::StereoWorkflow)
             _update!(c.dots, isempty(pts) ? _NOPOINT : pts; color = zeros(Float32, max(length(pts), 1)),
                      colorrange = (0, 1))
             _update!(c.residuals, [Point2f(NaN, NaN), Point2f(NaN, NaN)])
-            note = " · no fit: dots as detected"
+            note = ", not fitted"
         else
             errs = Float32[hypot(r...) for r in res.residuals]
             emax = maximum(errs; init = 0.0f0)
@@ -253,7 +253,7 @@ function _draw_calibration!(c::StereoCanvas, wf::StereoWorkflow)
             _update!(c.dots, isempty(pts) ? _NOPOINT : pts;
                      color = isempty(errs) ? [0.0f0] : errs, colorrange = (0, max(emax, eps(Float32))))
             _update!(c.residuals, isempty(segs) ? [Point2f(NaN, NaN), Point2f(NaN, NaN)] : segs)
-            note = " · residual arrows ×$(Controllers.number_text(gain)) · dot color: error " *
+            note = ", residual arrows ×$(Controllers.number_text(gain)), dot color shows error " *
                    "0–$(Controllers.display_number(round(emax; sigdigits = 2))) px"
         end
         _update!(c.square, g.square === nothing ? _NOPOINT : [Point2f(g.square...)])

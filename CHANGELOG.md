@@ -54,6 +54,11 @@
   HTTP.jl and JSON.jl.
 - A pair test's vectors are drawn only over the frames that they were measured on.
   They stayed on the picture after another pair was selected.
+- The browser window has a Help panel (**Help** menu, F1, or the ⓘ beside a heading) with
+  search. The explanations on the settings pages moved there, and the pages now show only
+  controls and states. Tooltips are one line.
+- Status texts and viewer titles separate their parts with commas and periods instead of
+  middle dots, in both windows.
 
 ## Hammerhead 0.2.1 and HammerheadGUI 0.3.0 (2026-10-04)
 

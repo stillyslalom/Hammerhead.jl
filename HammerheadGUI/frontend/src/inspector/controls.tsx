@@ -3,16 +3,37 @@
 // wraps under it, so no text and no box is clipped at the pane's smallest width.
 
 import { createContext, useContext, useEffect, useId, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction, type SyntheticEvent } from "react";
+import { hasTopic, hint, openHelp } from "../help/help";
 import { isErrorStatus } from "../shell/messages";
 import { EditBox } from "./EditBox";
 import { useFlag } from "../prefs";
 
+/** An ⓘ beside a heading or a control. A hover shows the topic's one-line hint, and a click opens Help at the topic. */
+export function Info({ topic }: { topic: string }) {
+  if (!hasTopic(topic)) return null;
+  return (
+    <button type="button" className="info" title={`${hint(topic)}\nClick for Help`} aria-label={`Help: ${hint(topic)}`} onClick={() => openHelp(topic)}>
+      ⓘ
+    </button>
+  );
+}
+
+/** The heading of a page, with an ⓘ for the topic `help`. */
+export function Heading({ title, help }: { title: string; help?: string }) {
+  return (
+    <h2>
+      {title}
+      {help !== undefined && <Info topic={help} />}
+    </h2>
+  );
+}
+
 /**
- * A collapsible section of a page. `id` identifies the section's stored state, so a section
+ * A collapsible section of a page. `help` is the topic of an ⓘ beside the title. `id` identifies the section's stored state, so a section
  * stays collapsed between visits. `actions` contains the compact
  * heading buttons. With `collapsed`, the section is closed until it is first opened.
  */
-export function Section({ id, title, actions, collapsed, children }: { id: string; title: string; actions?: ReactNode; collapsed?: boolean; children: ReactNode }) {
+export function Section({ id, title, help, actions, collapsed, children }: { id: string; title: string; help?: string; actions?: ReactNode; collapsed?: boolean; children: ReactNode }) {
   const [open, setOpen] = useFlag(`section.${id}`, collapsed !== true);
   const body = useId();
   return (
@@ -24,6 +45,7 @@ export function Section({ id, title, actions, collapsed, children }: { id: strin
           </svg>
           {title}
         </button>
+        {help !== undefined && <Info topic={help} />}
         {actions !== undefined && <span className="section-actions">{actions}</span>}
       </header>
       {open && (
@@ -40,11 +62,12 @@ export function Section({ id, title, actions, collapsed, children }: { id: strin
  * width of its content, and it moves under the label when the two do not fit on one
  * line. A list uses this, so the pane never cuts the chosen entry short.
  */
-export function Row({ label, tip, unit, fit, children }: { label: ReactNode; tip?: string; unit?: string; fit?: boolean; children: ReactNode }) {
+export function Row({ label, tip, help, unit, fit, children }: { label: ReactNode; tip?: string; help?: string; unit?: string; fit?: boolean; children: ReactNode }) {
   return (
     <div className="row" title={tip}>
       <span className="row-label">
         {label}
+        {help !== undefined && <Info topic={help} />}
       </span>
       <span className={fit === true ? "row-value fit" : "row-value"}>
         {children}
@@ -153,9 +176,9 @@ export function Choice({ options, value, placeholder, tip, disabled, className, 
   );
 }
 
-export function ChoiceRow({ label, tip, ...choice }: { label: ReactNode; tip?: string; options: readonly Option[]; value: string; placeholder?: string; disabled?: boolean; onPick: (value: string, index: number) => void }) {
+export function ChoiceRow({ label, tip, help, ...choice }: { label: ReactNode; tip?: string; help?: string; options: readonly Option[]; value: string; placeholder?: string; disabled?: boolean; onPick: (value: string, index: number) => void }) {
   return (
-    <Row label={label} tip={tip} fit>
+    <Row label={label} tip={tip} help={help} fit>
       <Choice {...choice} tip={tip} />
     </Row>
   );

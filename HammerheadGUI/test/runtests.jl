@@ -267,7 +267,7 @@ const r_track = TrackingResult(
         C.click!(ex, xs[3] + 0.2, xs[4] - 0.2)             # :inspect → selection
         @test ex.selection[] == CartesianIndex(4, 3)
         set_tool!(ex, :profile)
-        @test occursin("two points", tool_summary(ex))
+        @test tool_summary(ex) == "no line drawn"
         set_field!(ex, :v)                                 # the profile samples the shown field
         C.click!(ex, 5.0, 10.0)
         @test ex.profile_data[] === nothing
@@ -781,7 +781,7 @@ const r_track = TrackingResult(
         @test occursin("full image", C.roi_summary(ed))
         C.click!(ed, 111.6, 119.6)
         @test ed.anchor[] == (112, 120)
-        @test occursin("opposite corner", C.roi_summary(ed))
+        @test occursin("first corner", C.roi_summary(ed))
         C.click!(ed, 17.1, 24.8)   # opposite ordering, columns = x
         @test ed.roi[].rows == 25:120
         @test ed.roi[].cols == 17:112
@@ -1003,7 +1003,7 @@ const r_track = TrackingResult(
         @test C.pixel_distance(st) === nothing
         @test pixel_size(st) === nothing
         @test physical_scale(st) === nothing
-        @test occursin("click two points", C.scale_summary(st))
+        @test occursin("no distance", C.scale_summary(st))
 
         # two clicks define the line; a third starts a new one
         C.click!(st, 10.0, 20.0)
@@ -1100,12 +1100,11 @@ const r_track = TrackingResult(
                                        [1.0 0.0 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0],
                                        [0.0, 0.0, 0.674], [r_unc, r_plain])
         s = C.selfcal_summary(report)
-        @test occursin("pass 1", s) && occursin("plane a = -0.674", s)
+        @test occursin("Pass 1", s) && occursin("plane a = -0.674", s)
         @test occursin("no correction", s)
-        @test occursin("not converged", s)
+        @test occursin("Not converged", s)
         @test occursin("median magnitude", s)
-        @test occursin("RMS above", s)
-        @test occursin("final disparity map", s)
+        @test occursin("rms above", s)
         @test !occursin("signed median", s)
         @test occursin("shift 0.674", s)
 
@@ -1122,20 +1121,15 @@ const r_track = TrackingResult(
                                                 [0.0, 0.0, 0.0], [opposed])
         opposed_summary = C.selfcal_summary(opposed_report)
         @test occursin("median magnitude 1", opposed_summary)
-        @test occursin("RMS 1", opposed_summary)
-        @test occursin("final disparity map", opposed_summary)
+        @test occursin("rms 1", opposed_summary)
         @test !occursin("signed median", opposed_summary)
 
-        without_maps = SelfCalibrationReport([opposed_pass], false, 0.05,
-                                              [1.0 0.0 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0],
-                                              [0.0, 0.0, 0.0], PIVResult[])
-        @test occursin("keep_disparity_maps = true", C.selfcal_summary(without_maps))
         converged = SelfCalibrationReport([opposed_pass], true, 1.1,
                                            [1.0 0.0 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0],
                                            [0.0, 0.0, 0.0], PIVResult[])
         converged_summary = C.selfcal_summary(converged)
-        @test occursin("converged (RMS tolerance", converged_summary)
-        @test !occursin("not converged", converged_summary)
+        @test occursin("Converged (rms below", converged_summary)
+        @test !occursin("Not converged", converged_summary)
     end
 
     @testset "build_dewarpers from two reviews (no GL)" begin

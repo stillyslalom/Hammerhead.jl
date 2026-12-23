@@ -53,7 +53,7 @@ fx = stereo_rig(acquisitions = 2)
         sh -> begin
         HammerheadGUI.Presenters.hh_select_plate(1, 2)
         push!(seen, :fitted)
-        occursin("dots · rms", sh.p.rows[:plates1Model][2].info) && push!(seen, :plate_info)
+        occursin("dots, rms", sh.p.rows[:plates1Model][2].info) && push!(seen, :plate_info)
     end)
     st!(sh -> waited(0.5), sh -> grab("calibration"))
     st!(sh -> grabbed("calibration"), sh -> (HammerheadGUI.Presenters.hh_set_calibration_page("detection"); grab("detection")))

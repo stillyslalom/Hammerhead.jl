@@ -1,6 +1,7 @@
 import type { DockviewApi } from "dockview-react";
 import { Component, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
+import { Help } from "./help/HelpPanel";
 import logo from "./assets/hammerhead.svg";
 import { browserHost, desktopHost, HostContext, inDesktopWindow, suppressPageMenu, tauriApi, useHost, type Host } from "./host";
 import { MessageProvider } from "./panels/Messages";
@@ -75,7 +76,7 @@ function StatusBar({ onOpen }: { onOpen: () => void }) {
           Working
         </span>
       )}
-      <button type="button" className={isErrorStatus(status) ? "status-text error" : "status-text"} title="Show the recent messages" onClick={onOpen}>
+      <button type="button" className={isErrorStatus(status) ? "status-text error" : "status-text"} title="Show messages" onClick={onOpen}>
         {status}
       </button>
     </footer>
@@ -144,6 +145,7 @@ function Hosted({ host }: { host: Host }) {
           <OverlayProvider>
             <ErrorPage>
               <Workspace />
+              <Help />
             </ErrorPage>
           </OverlayProvider>
         </MessageProvider>

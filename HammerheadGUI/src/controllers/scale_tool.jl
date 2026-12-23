@@ -121,12 +121,11 @@ end
 """
     scale_summary(st::ScaleTool) -> String
 
-One-line status: the line length and derived pixel size, or a prompt while
-points are missing.
+One-line status: the line length and derived pixel size, or that points are missing.
 """
 function scale_summary(st::ScaleTool)
     d = pixel_distance(st)
-    d === nothing && return "click two points of known separation"
+    d === nothing && return "no distance measured"
     ps = st.separation[] / d
     return string(@sprintf("%.4g", d), " px = ", @sprintf("%.4g", st.separation[]),
                   " ", st.length_unit[], " → ", @sprintf("%.4g", ps), " ",
@@ -136,12 +135,12 @@ end
 """
     scale_description(scale::Union{Nothing,PhysicalScale}) -> String
 
-A readable sentence for a physical scale, e.g. "0.005882 mm per pixel ·
+A readable sentence for a physical scale, e.g. "0.005882 mm per pixel,
 1 frame between exposures", or what happens without one.
 """
 function scale_description(sc::Union{Nothing,PhysicalScale})
-    sc === nothing && return "no scale: results stay in pixels and frames"
+    sc === nothing && return "No scale. Results stay in pixels and frames"
     tu = sc.time_unit == "frame" && sc.dt != 1 ? "frames" : sc.time_unit
-    return string(@sprintf("%.4g", sc.pixel_size), " ", sc.length_unit, " per pixel · ",
+    return string(@sprintf("%.4g", sc.pixel_size), " ", sc.length_unit, " per pixel, ",
                   @sprintf("%.4g", sc.dt), " ", tu, " between exposures")
 end

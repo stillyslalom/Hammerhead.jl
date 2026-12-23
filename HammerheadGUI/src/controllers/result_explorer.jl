@@ -1047,10 +1047,9 @@ _circulation_unit(r::AnyResult) =
 """
     tool_summary(ex::ResultExplorer) -> String
 
-One-line status of the active analysis tool: gesture instructions while
-points are being placed, the profile legend once a line is set, or the
-computed circulation (line-integral and vorticity-area forms, with units and
-area coverage).
+One-line status of the active analysis tool: how much of the line or contour
+is drawn, the profile legend once a line is set, or the computed circulation
+(line-integral and vorticity-area forms, with units and area coverage).
 """
 function tool_summary(ex::ResultExplorer)
     tool = ex.tool[]
@@ -1058,13 +1057,13 @@ function tool_summary(ex::ResultExplorer)
     r = current_result(ex)
     if tool === :profile
         ex.profile_data[] === nothing &&
-            return "profile: click two points to sample a line"
+            return "no line drawn"
         return "profile of " * field_name(r, ex.profile_data[].field) * " along the line"
     end
     res = ex.circulation_result[]
     if res === nothing
         n = length(ex.tool_points[])
-        return "circulation: click contour vertices ($n placed), right-click to close"
+        return n == 0 ? "no contour drawn" : "open contour, $n point" * (n == 1 ? "" : "s")
     end
     un = _circulation_unit(r)
     area_text = if res.coverage_fraction == 0

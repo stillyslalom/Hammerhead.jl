@@ -16,11 +16,6 @@ export function profilePath(s: ArrayLike<number>, values: ArrayLike<number>, x: 
   return path;
 }
 
-const HINTS: Record<string, string> = {
-  inspect: "Click a vector in the results viewer to read its values.",
-  circulation: "Click the vertices of a contour in the results viewer, and right-click to close it.",
-};
-
 /** What the results viewer's tool reads: a vector's values, a profile, or the circulation. */
 export function ReadingPane() {
   const app = useApp();
@@ -28,7 +23,7 @@ export function ReadingPane() {
   const text = app.resultTool === "circulation" ? app.toolSummary : app.selectionText;
   return (
     <div className="inspector output">
-      {text !== "" ? <p className="output-lines">{text}</p> : <p className="note muted">{HINTS[app.resultTool] ?? ""}</p>}
+      {text !== "" ? <p className="output-lines">{text}</p> : <p className="note muted">No vector selected</p>}
     </div>
   );
 }
@@ -52,7 +47,7 @@ function ProfileChart() {
   if (held.length === 0) {
     return (
       <div className="chart" ref={box}>
-        <p className="note muted">Click two points in the results viewer to plot the shown field along that line.</p>
+        <p className="note muted">No line drawn</p>
       </div>
     );
   }

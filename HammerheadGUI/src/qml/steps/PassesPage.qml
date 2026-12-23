@@ -600,7 +600,7 @@ StepPage {
             }
             Label {
                 text: app.testHeading === "" ? "" :
-                      app.testStale ? app.testHeading + " · out of date, test again" :
+                      app.testStale ? app.testHeading + ". Out of date, test again" :
                       app.testHeading
                 color: app.testStale ? "#b06f00" : palette.windowText
                 font.weight: Font.DemiBold

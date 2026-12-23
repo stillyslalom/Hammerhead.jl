@@ -23,7 +23,7 @@ export function MessageProvider({ children }: { children: ReactNode }) {
 /** The recent status lines in full, newest first. */
 export function MessagesPanel() {
   const messages = useContext(MessagesContext);
-  if (messages.length === 0) return <p className="note muted">No messages in this session</p>;
+  if (messages.length === 0) return <p className="note muted">No messages</p>;
   return (
     <ol className="messages" role="log" aria-label="Messages">
       {messages.map((message, index) => (

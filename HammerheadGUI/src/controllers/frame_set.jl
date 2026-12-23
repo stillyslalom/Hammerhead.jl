@@ -400,13 +400,13 @@ function frames_summary(fs::FrameSet)
     n = length(fs.files[])
     n == 0 && return "no frames"
     np = npairs(fs)
-    txt = "$n frame" * (n == 1 ? "" : "s") * " · $np pair" * (np == 1 ? "" : "s")
+    txt = "$n frame" * (n == 1 ? "" : "s") * ", $np pair" * (np == 1 ? "" : "s")
     imgs = try
         pair_images(fs)
     catch
         nothing
     end
-    imgs === nothing || (txt *= " · $(size(imgs[1], 2))×$(size(imgs[1], 1)) px")
+    imgs === nothing || (txt *= ", $(size(imgs[1], 2))×$(size(imgs[1], 1)) px")
     return txt
 end
 

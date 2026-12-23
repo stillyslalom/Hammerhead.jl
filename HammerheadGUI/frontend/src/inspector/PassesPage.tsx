@@ -1,5 +1,5 @@
 import { useApp, useCall, useRows } from "../session/session";
-import { Button, Buttons, CheckRow, ChoiceRow, ErrorText, Note, NumberBox, NumberRow, Pages, Row, Section, StatusNote, TextRow, type Option } from "./controls";
+import { Button, Buttons, CheckRow, ChoiceRow, ErrorText, Heading, Note, NumberBox, NumberRow, Pages, Row, Section, StatusNote, TextRow, type Option } from "./controls";
 import { EditBox } from "./EditBox";
 import { ToolButton } from "./PreparePage";
 
@@ -89,7 +89,7 @@ function PassTable() {
                   <NumberBox label={`Overlap of pass ${pass.number}`} value={Math.round(pass.overlap)} min={0} max={90} step={5} onPick={set("overlap")} />
                 </td>
                 <td>
-                  <NumberBox label={`Repeats of pass ${pass.number}`} value={pass.iterations} min={1} max={10} disabled={ensemble} tip={ensemble ? "An ensemble runs each pass once. Add a pass to repeat a window size" : undefined} onPick={set("iterations")} />
+                  <NumberBox label={`Repeats of pass ${pass.number}`} value={pass.iterations} min={1} max={10} disabled={ensemble} tip={ensemble ? "An ensemble runs each pass once" : undefined} onPick={set("iterations")} />
                 </td>
                 <td>
                   <button type="button" className="square" title={`Remove pass ${pass.number}`} disabled={passes.length === 1} onClick={() => call("hh_remove_pass", pass.number)}>
@@ -115,20 +115,20 @@ function Correlation() {
   const call = useCall();
   const set = (option: string) => (value: string | boolean) => call("hh_set_option", option, value);
   return (
-    <Section id="passes.correlation" title="Correlation" collapsed={app.particleMode}>
+    <Section id="passes.correlation" title="Correlation" help="passes.correlation" collapsed={app.particleMode}>
       <ChoiceRow label="Method" options={CORRELATIONS} value={app.correlation} onPick={set("correlation")} />
       <ChoiceRow label="Subpixel fit" options={SUBPIXEL} value={app.subpixel} onPick={set("subpixel")} />
-      <CheckRow label="Zero padding" tip="Removes the circular-correlation bias toward zero displacement, and is slower. With Gaussian weighting, the most accurate setting (about 0.03 px RMS)" checked={app.padding} onToggle={set("padding")} />
-      <CheckRow label="Gaussian weighting" tip="Weights each window toward its center (Gaussian apodization), which suppresses edge effects" checked={app.apodization} onToggle={set("apodization")} />
-      <ChoiceRow label="Image interpolation" tip="How deforming passes resample the images. Bilinear is faster, but it smooths particle images and adds a subpixel bias" options={IMAGE_INTERPOLATION} value={app.imageInterpolation} onPick={set("image_interpolation")} />
+      <CheckRow label="Zero padding" tip="More accurate and slower" checked={app.padding} onToggle={set("padding")} />
+      <CheckRow label="Gaussian weighting" tip="Weights each window toward its center" checked={app.apodization} onToggle={set("apodization")} />
+      <ChoiceRow label="Image interpolation" tip="Bilinear is faster and less accurate" options={IMAGE_INTERPOLATION} value={app.imageInterpolation} onPick={set("image_interpolation")} />
       <ChoiceRow
         label="Predictor interpolation"
-        tip="How the previous pass's vectors are interpolated to deform the images. Cubic follows strongly curved flow more closely"
+        tip="Cubic suits strongly curved flow"
         options={PREDICTOR_INTERPOLATION}
         value={app.predictorInterpolation}
         onPick={set("predictor_interpolation")}
       />
-      {!app.particleMode && <CheckRow label="Uncertainty on final pass" tip="Per-vector random-error estimate (Wieneke 2015). It needs a converged final pass" checked={app.uncertainty} onToggle={set("uncertainty")} />}
+      {!app.particleMode && <CheckRow label="Uncertainty on final pass" tip="Random error of each vector" checked={app.uncertainty} onToggle={set("uncertainty")} />}
     </Section>
   );
 }
@@ -138,12 +138,12 @@ function Validation() {
   const call = useCall();
   const set = (option: string) => (value: string | boolean) => call("hh_set_option", option, value);
   return (
-    <Section id="passes.validation" title="Validation">
-      <CheckRow label="Normalized median test" tip="Flags vectors that differ from their neighbors' median by more than the threshold times the neighbors' median residual" checked={app.uodEnable} onToggle={set("uod_enable")} />
-      <TextRow label="Threshold" unit="2 is typical" disabled={!app.uodEnable} value={app.uodThreshold} onCommit={set("uod_threshold")} />
-      <ChoiceRow label="Neighborhood" tip="5 × 5 avoids flagging smooth gradients at the field edges" disabled={!app.uodEnable} options={NEIGHBORHOODS} value={String(app.uodNeighborhood)} onPick={(value) => call("hh_set_option", "uod_neighborhood", Number(value))} />
-      <TextRow label="Minimum peak ratio" unit="1 = off" tip="Flags vectors whose highest correlation peak is not this many times the second" value={app.minPeakRatio} onCommit={set("min_peak_ratio")} />
-      <CheckRow label="Replace flagged vectors" tip="Fill flagged vectors from their valid neighbors. They stay flagged. Intermediate passes always replace them for the predictor" checked={app.replaceOutliers} onToggle={set("replace_outliers")} />
+    <Section id="passes.validation" title="Validation" help="passes.validation">
+      <CheckRow label="Normalized median test" tip="Flags vectors that differ from their neighbors" checked={app.uodEnable} onToggle={set("uod_enable")} />
+      <TextRow label="Threshold" tip="Typically 2" disabled={!app.uodEnable} value={app.uodThreshold} onCommit={set("uod_threshold")} />
+      <ChoiceRow label="Neighborhood" tip="5 × 5 suits most fields" disabled={!app.uodEnable} options={NEIGHBORHOODS} value={String(app.uodNeighborhood)} onPick={(value) => call("hh_set_option", "uod_neighborhood", Number(value))} />
+      <TextRow label="Minimum peak ratio" tip={"Highest correlation peak over the second highest\n1 turns the test off"} value={app.minPeakRatio} onCommit={set("min_peak_ratio")} />
+      <CheckRow label="Replace flagged vectors" tip="Fill flagged vectors from valid neighbors" checked={app.replaceOutliers} onToggle={set("replace_outliers")} />
     </Section>
   );
 }
@@ -154,9 +154,9 @@ function Particles() {
   const set = (option: string) => (value: string | boolean | number) => call("hh_particle_option", option, value);
   return (
     <>
-      <Section id="particles.detection" title="Detection">
-        <TextRow label="Threshold" unit="intensity, or auto" tip={'"auto" is the median + k × noise of the frame'} value={app.ptvThreshold} onCommit={set("threshold")} />
-        <TextRow label="Auto threshold k" unit="× noise" disabled={app.ptvThreshold !== "auto"} value={app.ptvThresholdK} onCommit={set("threshold_k")} />
+      <Section id="particles.detection" title="Detection" help="particles.detection">
+        <TextRow label="Threshold" tip={'Intensity, or "auto" for median + k × noise'} value={app.ptvThreshold} onCommit={set("threshold")} />
+        <TextRow label="Auto threshold k" disabled={app.ptvThreshold !== "auto"} value={app.ptvThresholdK} onCommit={set("threshold_k")} />
         <TextRow label="Minimum separation" unit="px" value={app.ptvMinSeparation} onCommit={set("min_separation")} />
         <Row label="Diameter" unit="px">
           <span className="inline fit">
@@ -166,20 +166,20 @@ function Particles() {
         </Row>
         <StatusNote text={app.ptvDetectStatus} />
       </Section>
-      <Section id="particles.matching" title="Matching">
-        <TextRow label="Search radius" unit="px" tip="Around each particle's predicted position in frame B" value={app.ptvSearchRadius} onCommit={set("search_radius")} />
-        <CheckRow label="PIV predictor" tip="Off: search around each particle's position in frame A, for small displacements" checked={app.ptvPredictor === "piv"} onToggle={(on) => call("hh_particle_option", "predictor", on ? "piv" : "none")} />
-        <TextRow label="Intensity weight" unit="0 = distance only" value={app.ptvIntensityWeight} onCommit={set("intensity_weight")} />
+      <Section id="particles.matching" title="Matching" help="particles.matching">
+        <TextRow label="Search radius" unit="px" tip="Around the predicted position in frame B" value={app.ptvSearchRadius} onCommit={set("search_radius")} />
+        <CheckRow label="PIV predictor" tip="Predict each particle's position by PIV" checked={app.ptvPredictor === "piv"} onToggle={(on) => call("hh_particle_option", "predictor", on ? "piv" : "none")} />
+        <TextRow label="Intensity weight" tip="0 ignores the intensity" value={app.ptvIntensityWeight} onCommit={set("intensity_weight")} />
         <TextRow label="Diameter weight" value={app.ptvDiameterWeight} onCommit={set("diameter_weight")} />
       </Section>
-      <Section id="particles.validation" title="Validation">
-        <CheckRow label="Flag outlier matches" tip="Normalized median test against neighboring matches. They are flagged and never replaced" checked={app.ptvUodEnable} onToggle={set("uod_enable")} />
+      <Section id="particles.validation" title="Validation" help="particles.validation">
+        <CheckRow label="Flag outlier matches" tip="Normalized median test" checked={app.ptvUodEnable} onToggle={set("uod_enable")} />
         <TextRow label="Threshold" disabled={!app.ptvUodEnable} value={app.ptvUodThreshold} onCommit={set("uod_threshold")} />
         <TextRow label="Neighbors" disabled={!app.ptvUodEnable} value={app.ptvUodNeighbors} onCommit={set("uod_neighbors")} />
         <TextRow label="Noise floor ε" unit="px" disabled={!app.ptvUodEnable} value={app.ptvUodEpsilon} onCommit={set("uod_epsilon")} />
       </Section>
       {app.mode === "tracking" && (
-        <Section id="particles.tracks" title="Tracks">
+        <Section id="particles.tracks" title="Tracks" help="particles.tracks">
           <NumberRow label="Shortest track kept" unit="frames" value={app.ptvMinTrackLength} min={2} max={1000} onPick={set("min_track_length")} />
           <NumberRow label="Bridge gaps of up to" unit="missed frames" value={app.ptvMaxGap} min={0} max={100} onPick={set("max_gap")} />
         </Section>
@@ -190,21 +190,21 @@ function Particles() {
 }
 
 function gpuTip(installed: boolean, problem: string, packages: string): string {
-  if (!installed) return "Install a GPU package (CUDA for NVIDIA, AMDGPU for AMD) in the environment to enable this";
-  if (problem !== "") return `These settings need the CPU: ${problem}`;
-  return `Tests and runs use ${packages}. Loading it the first time takes a while`;
+  if (!installed) return "Needs the CUDA or AMDGPU package";
+  if (problem !== "") return `Needs the CPU: ${problem}`;
+  return `Uses ${packages}`;
 }
 
 function Computation() {
   const app = useApp();
   const call = useCall();
   return (
-    <Section id="passes.computation" title="Computation">
+    <Section id="passes.computation" title="Computation" help="passes.computation">
       <ChoiceRow label="Precision" options={PRECISIONS} value={app.precision} onPick={(name) => call("hh_set_precision", name)} />
       {/* particle analysis always runs on the CPU */}
       {!app.particleMode && (
         <CheckRow
-          label={app.gpuLoading ? "Run on the GPU (loading)" : "Run on the GPU"}
+          label={app.gpuLoading ? "Run on GPU (loading)" : "Run on GPU"}
           tip={gpuTip(app.gpuInstalled, app.gpuProblem, app.gpuPackages)}
           // The box stays enabled while it is checked, so that it can be cleared.
           disabled={!app.gpuInstalled || app.gpuLoading || (!app.gpuOn && app.gpuProblem !== "")}
@@ -212,7 +212,7 @@ function Computation() {
           onToggle={(on) => call("hh_use_gpu", on)}
         />
       )}
-      {!app.particleMode && <Note text={app.gpuOn && !app.gpuLoading && app.gpuProblem !== "" ? `${app.gpuProblem}: switch the GPU off to test or run` : app.gpuStatus} />}
+      {!app.particleMode && <Note text={app.gpuOn && !app.gpuLoading && app.gpuProblem !== "" ? `Not supported on the GPU: ${app.gpuProblem}` : app.gpuStatus} />}
     </Section>
   );
 }
@@ -223,15 +223,12 @@ export function PassesPage() {
   const particles = app.particleMode;
   return (
     <>
-      <h2>{particles ? "Particles" : "Passes"}</h2>
-      <ChoiceRow label="Analysis" options={app.modality === "stereo" ? STEREO_MODES : PLANAR_MODES} value={app.mode} onPick={(mode) => call("hh_set_mode", mode)} />
-      {app.mode === "ensemble" && <Note text="Sums each window's correlation over all pairs and finds one peak: for steady flow whose single pairs are too noisy. Each pass runs once." />}
-      {app.mode === "tracking" && <Note text="Tracking follows every frame in the listed order (a time-resolved recording). The pairing sets only the representative pair." />}
+      <Heading title={particles ? "Particles" : "Passes"} />
+      <ChoiceRow label="Analysis" help="passes.analysis" options={app.modality === "stereo" ? STEREO_MODES : PLANAR_MODES} value={app.mode} onPick={(mode) => call("hh_set_mode", mode)} />
       {particles && <Particles />}
       {particles && app.ptvPredictor !== "piv" ? null : (
         <>
-          <Section id="passes.schedule" title={particles ? "PIV predictor passes" : "Pass schedule"}>
-            {!particles && <Note text="Start from a preset, then adjust. Each pass refines the previous one, and the first window should be at least four times the largest displacement." />}
+          <Section id="passes.schedule" title={particles ? "PIV predictor passes" : "Pass schedule"} help="passes.schedule">
             <PassTable />
           </Section>
           <Correlation />
@@ -239,8 +236,7 @@ export function PassesPage() {
       )}
       {!particles && <Validation />}
       {!particles && (
-        <Section id="passes.probe" title="Correlation probe" collapsed>
-          <Note text="Click the image to correlate one final-pass window of the processed pair there. Right-click removes the probe." />
+        <Section id="passes.probe" title="Final-pass probe" help="passes.probe" collapsed>
           <Buttons>
             <ToolButton tool="pass_probe" text="Probe on the image" disabled={!app.hasFrameSize} />
             <Button text="Remove probe" disabled={app.probeSummary === ""} onClick={() => call("hh_clear_probe")} />
