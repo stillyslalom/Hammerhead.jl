@@ -166,7 +166,7 @@ function set_pass!(pe::PassesEditor, i::Integer, field::Symbol, value)
             ps[i] = _with(p; search_area_size = Int(value))
         elseif field === :overlap
             pct = Float64(value)
-            0 <= pct < 100 || throw(ArgumentError("overlap must be in [0, 100) %"))
+            0 <= pct < 100 || throw(ArgumentError("overlap must be in [0, 100)%"))
             ps[i] = _with(p; overlap = round(Int, pct / 100 * p.window_size[1]))
         else
             ps[i] = _with(p; max_iterations = Int(value))
@@ -279,7 +279,7 @@ end
 """
     passes_summary(pe::PassesEditor) -> String
 
-One line, e.g. `"128→64→32 px ×2 · medium preset"`. An ensemble runs each
+One line, e.g. `"128→64→32 px ×2, medium preset"`. An ensemble runs each
 pass once (the core ensemble driver ignores repeats), so its summary shows
 no repeat counts.
 """
@@ -292,8 +292,8 @@ function passes_summary(pe::PassesEditor)
         push!(parts, s)
     end
     txt = join(parts, "→") * " px"
-    pe.mode[] === :ensemble && (txt *= " · ensemble")
+    pe.mode[] === :ensemble && (txt *= ", ensemble")
     _particle_mode(pe.mode[]) && (txt = "PIV predictor " * txt)
-    txt *= pe.preset[] === nothing ? " · custom" : " · $(pe.preset[]) preset"
+    txt *= pe.preset[] === nothing ? ", custom" : ", $(pe.preset[]) preset"
     return txt
 end

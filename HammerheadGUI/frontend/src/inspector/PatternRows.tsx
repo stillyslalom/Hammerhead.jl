@@ -15,11 +15,11 @@ export function PatternRows({ camera, noun }: { camera: 0 | 1 | 2 | 3; noun: str
   const count = app[`patternCount${camera}`];
   return (
     <>
-      <TextRow label="Folder" value={folder} placeholder={`a folder of ${noun}`} onCommit={(text) => call("hh_set_frame_pattern", camera, text, pattern)} />
-      <TextRow label="Pattern" tip="* matches any run of characters, ? one character" value={pattern} onCommit={(text) => call("hh_set_frame_pattern", camera, folder, text)} />
+      <TextRow label="Folder" value={folder} onCommit={(text) => call("hh_set_frame_pattern", camera, text, pattern)} />
+      <TextRow label="Pattern" tip="* matches any characters, ? matches one" value={pattern} onCommit={(text) => call("hh_set_frame_pattern", camera, folder, text)} />
       <Buttons>
-        <Button text="Browse…" tip="Choose the folder" onClick={() => choose(openFolder(`Folder of ${noun}`), ([path]) => call("hh_set_frame_pattern", camera, path, pattern))} />
-        <Button text="From two files…" tip={`Choose two ${noun}, such as the first pair's. The folder and pattern follow from their names`} onClick={() => choose(openFrames(`Choose two ${noun}`), (paths) => call("hh_pattern_from_frames", camera, paths.join("\n")))} />
+        <Button text="Browse…" tip="Choose folder" onClick={() => choose(openFolder(`Folder of ${noun}`), ([path]) => call("hh_set_frame_pattern", camera, path, pattern))} />
+        <Button text="From two files…" tip="Derive folder and pattern from two names" onClick={() => choose(openFrames(`Choose two ${noun}`), (paths) => call("hh_pattern_from_frames", camera, paths.join("\n")))} />
         <Button text="Add matching files" primary={count > 0} disabled={count === 0} onClick={() => call("hh_add_matching", camera)} />
       </Buttons>
       <Note text={app[`patternInfo${camera}`]} />

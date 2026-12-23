@@ -394,7 +394,7 @@ function _refresh_prepare!(p::Presenter, wf::AbstractWorkflow)
 
     me = ps.mask[]
     _set!(p, "maskStatus", me === nothing ? _no_mask_editor(wf) :
-                            Controllers.status_text(me) * (me.raster[] === nothing ? "" : " · raster mask"))
+                            Controllers.status_text(me) * (me.raster[] === nothing ? "" : ", raster mask"))
     _set!(p, "maskDrawing", me !== nothing && !isempty(me.active[]))
     _set!(p, "maskSelected", me !== nothing && me.selected[] !== nothing)
     _set!(p, "hasMask", wf.mask[] !== nothing)
@@ -454,10 +454,10 @@ function _refresh_frames!(p::Presenter, wf::PlanarWorkflow)
     problem = frame_masks_problem(wf)
     _set!(p, "frameMaskCount", nm)
     _set!(p, "frameMasksInfo", problem !== nothing ? problem :
-                                nm == 0 ? "none: every pair uses the mask above" :
+                                nm == 0 ? "No mask images. Every pair uses the mask above" :
                                 "$nm mask image" * (nm == 1 ? "" : "s") * ", one per frame" *
                                 (fm.loading[] ? " (loading the pair's masks…)" :
-                                 isempty(fm.load_error[]) ? "" : "; " * fm.load_error[]))
+                                 isempty(fm.load_error[]) ? "" : ". " * fm.load_error[]))
     return
 end
 

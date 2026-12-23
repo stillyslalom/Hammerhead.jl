@@ -94,7 +94,7 @@ StepPage {
         visible: app.runRunning || app.runDone > 0
     }
     Label {
-        text: app.runRunning ? app.runProgress + (app.runEta === "" ? "" : " · " + app.runEta)
+        text: app.runRunning ? app.runProgress + (app.runEta === "" ? "" : ", " + app.runEta)
                              : app.runStatus
         visible: text !== ""
         wrapMode: Text.WordWrap

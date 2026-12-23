@@ -76,7 +76,7 @@ function viewer_image(wf::StereoWorkflow)
     v, k = wf.viewer[], wf.camera[]
     v.image === :plate && return _plate_image(wf)
     fs = shown_frames(wf)
-    which = "camera $k · " * (fs.shown[] === :a ? "frame A" : "frame B")
+    which = "camera $k, " * (fs.shown[] === :a ? "frame A" : "frame B")
     raw(note = "") = (; image = _shown_or_nothing(fs), space = :camera, title = which * note)
     v.image === :frame && return raw()
     gsz = grid_size(wf)
@@ -85,33 +85,33 @@ function viewer_image(wf::StereoWorkflow)
         if img !== nothing
             grid = gsz !== nothing && size(img) == gsz
             return (; image = img, space = grid ? :grid : :camera,
-                    title = which * " · processed" * (grid ? ", dewarped" : ""))
+                    title = which * ", processed" * (grid ? ", dewarped" : ""))
         end
     end
     dw = wf.dewarped[]
     img = dw === nothing || gsz === nothing || size(dw[1]) != gsz ? nothing :
           fs.shown[] === :a || dw[2] === nothing ? dw[1] : dw[2]
     v.vectors === :disparity &&
-        return (; image = img, space = :grid, title = which * " · dewarped · " * _disparity_note(wf.calibration))
-    img === nothing || return (; image = img, space = :grid, title = which * " · dewarped")
-    return raw(wf.calibration.dewarpers[] === nothing ? " · not dewarped (calibrate first)" :
-               " · dewarping…")
+        return (; image = img, space = :grid, title = which * ", dewarped, " * _disparity_note(wf.calibration))
+    img === nothing || return (; image = img, space = :grid, title = which * ", dewarped")
+    return raw(wf.calibration.dewarpers[] === nothing ? ", not dewarped (calibrate first)" :
+               ", dewarping…")
 end
 
 function _plate_image(wf::StereoWorkflow)
     cal, k = wf.calibration, wf.camera[]
     # a review of one camera does not know which camera of a rig it is
-    camera = isempty(cal.plates[3 - k][]) && cal.reviews[k][] !== nothing ? "" : "camera $k · "
+    camera = isempty(cal.plates[3 - k][]) && cal.reviews[k][] !== nothing ? "" : "camera $k, "
     plate(image, title) = (; image, space = :plate, title = camera * title)
     cr = cal.reviews[k][]
     if cr !== nothing
         i = cr.plane[]
-        return plate(cr.images[i], "plate $i of $(nplanes(cr)) · z = $(number_text(cr.zs[i])) $(cal.length_unit[])")
+        return plate(cr.images[i], "plate $i of $(nplanes(cr)), z = $(number_text(cr.zs[i])) $(cal.length_unit[])")
     end
     plates = cal.plates[k][]
     isempty(plates) && return plate(nothing, "no calibration plates")
     img = plates[1].image
-    img isa AbstractMatrix && return plate(img, "plate 1 · not fitted yet")
+    img isa AbstractMatrix && return plate(img, "plate 1, not fitted yet")
     return plate(nothing, "fit the calibration to show its plates")
 end
 
@@ -120,7 +120,7 @@ function _disparity_note(cal::StereoCalibration)
     s === nothing && return "self-calibrate to see the disparity"
     disparity_map(cal) === nothing && return "disparity maps not kept"
     return "disparity camera 1 → 2, pass $(cal.disparity_pass[]) of $(length(s.report.passes))" *
-           " · arrows ×$(number_text(round(_disparity_scale(cal); sigdigits = 2)))"
+           ", arrows ×$(number_text(round(_disparity_scale(cal); sigdigits = 2)))"
 end
 
 # One arrow scale for every pass (the first, largest disparity's), so the

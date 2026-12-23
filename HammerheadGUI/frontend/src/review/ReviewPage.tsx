@@ -2,7 +2,7 @@
 // what is known about the fit, the self-calibration, or the result in the viewer.
 
 import { useEffect, type ReactNode } from "react";
-import { EditedFieldScope, ChoiceRow, ErrorText, Note, Pages, Section } from "../inspector/controls";
+import { EditedFieldScope, ChoiceRow, ErrorText, Heading, Pages, Section } from "../inspector/controls";
 import { MODELS } from "../inspector/CalibrationPage";
 import { ResultSettings } from "../inspector/ResultsPage";
 import { useApp, useCall, useRows, useSession } from "../session/session";
@@ -19,10 +19,10 @@ function CalibrationSettings() {
   const plates = useRows(app.camera === 2 ? "plates2Model" : "plates1Model");
   return (
     <>
-      <h2>Calibration review</h2>
+      <Heading title="Calibration review" />
       {app.calPlates2 > 0 && <Pages label="Camera" pages={[1, 2].map((k) => ({ key: String(k), text: `Camera ${k}` }))} value={String(app.camera)} onPick={(key) => call("hh_set_camera", Number(key))} />}
       <ChoiceRow label="Camera model" options={MODELS} value={app.reviewModel} onPick={(model) => call("hh_review_model", model)} />
-      <Section id="review.plates" title="Plates">
+      <Section id="review.plates" title="Plates" help="calibration.fit">
         <table className="plate-table review-plates">
           <thead>
             <tr>
@@ -34,7 +34,7 @@ function CalibrationSettings() {
             {plates.map((plate) => (
               <tr key={plate.number} className={plate.number === app.calPlane ? "selected" : undefined}>
                 <td>
-                  <button type="button" className="link" title="Show this plate (← and → step through the plates)" aria-current={plate.number === app.calPlane} onClick={() => call("hh_select_plate", app.camera, plate.number)}>
+                  <button type="button" className="link" title={"Show plate\n← and → step through the plates"} aria-current={plate.number === app.calPlane} onClick={() => call("hh_select_plate", app.camera, plate.number)}>
                     {plate.z}
                   </button>
                 </td>
@@ -43,7 +43,6 @@ function CalibrationSettings() {
             ))}
           </tbody>
         </table>
-        <Note text="All plates share the color scale and the magnification of the residual arrows. An arrow runs from the detected dot to where the camera model puts it." />
       </Section>
       <Section id="review.fit" title="Fit">
         <p className="output-lines">{app.reviewSummary}</p>
@@ -56,9 +55,8 @@ function ReportSettings() {
   const app = useApp();
   return (
     <>
-      <h2>Self-calibration review</h2>
+      <Heading title="Self-calibration review" help="calibration.selfcal" />
       <p className="output-lines">{app.reviewSummary}</p>
-      {app.hasResults && <Note text="Arrows run from camera 1 to camera 2, with one scale for every pass, so a smaller disparity has shorter arrows." />}
       <ResultSettings />
     </>
   );
@@ -69,7 +67,7 @@ const SETTINGS: Record<string, () => React.JSX.Element> = {
   selfcal: ReportSettings,
   results: () => (
     <>
-      <h2>Results</h2>
+      <Heading title="Results" />
       <ResultSettings />
     </>
   ),

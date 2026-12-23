@@ -3,7 +3,7 @@
 //
 //     npm run bench -- <folder>
 //
-// Open each pair in the window, run the pair test, and choose View, Measure the frame rate.
+// Open each pair in the window, run the pair test, and choose View, Measure frame rate.
 // The files are uncompressed 16-bit TIFF images.
 
 import { mkdirSync, writeFileSync } from "node:fs";

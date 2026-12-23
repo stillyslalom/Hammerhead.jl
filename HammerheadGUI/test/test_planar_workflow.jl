@@ -11,7 +11,7 @@
         @test frames_summary(fs) == "no frames" && npairs(fs) == 0
         add_files!(fs, frames)
         @test npairs(fs) == 3 && frames_problem(fs) === nothing
-        @test frames_summary(fs) == "6 frames · 3 pairs · 128×128 px"
+        @test frames_summary(fs) == "6 frames, 3 pairs, 128×128 px"
         set_pair_mode!(fs, :chained)
         @test npairs(fs) == 5
         select_pair!(fs, 9)
@@ -264,13 +264,13 @@
         @test isequal(res.u, direct.u) && isequal(res.v, direct.v)
         s = test_summary(wf.test)
         @test !test_stale(wf) &&
-              step_status(wf, :passes) == (:ok, passes_summary(wf.passes) * " · " * test_brief(s))
+              step_status(wf, :passes) == (:ok, passes_summary(wf.passes) * ". " * test_brief(s))
         @test s.valid > 0 && s.valid_fraction > 0.9
         @test median(filter(!isnan, res.u)) ≈ 3.0 atol = 0.3
         @test any(l -> startswith(l, "Valid vectors"), summary_lines(s))
         set_option!(wf.passes, :correlation, :phase)
         @test test_stale(wf) && step_status(wf, :passes) ==
-              (:attention, passes_summary(wf.passes) * " · settings changed since the test")
+              (:attention, passes_summary(wf.passes) * ". Settings changed since the test")
         HammerheadGUI.Controllers.set_viewer!(wf; vectors = :test)
         @test HammerheadGUI.Controllers.viewer_result(wf) === res       # still a measurement of this pair
         test_pair!(wf; spawn = false)
@@ -288,7 +288,7 @@
         @test wf.test.running[] && length(queue) == 1
         foreach(f -> f(), queue)
         @test !wf.test.running[] && !test_stale(wf)
-        @test step_status(wf, :images) == (:ok, "6 frames · 3 pairs · 128×128 px")
+        @test step_status(wf, :images) == (:ok, "6 frames, 3 pairs, 128×128 px")
         @test frames_problem(PlanarWorkflow().frames) !== nothing
         empty_wf = PlanarWorkflow()
         test_pair!(empty_wf; spawn = false)
@@ -439,8 +439,8 @@
             @test !wf.run.running[] && length(wf.run.completed[]) == 1
             @test wf.run.status[] == "done: ensemble of 3 pairs → ensemble.jld2"
             @test wf.run.progress[] == (3npass, 3npass)
-            @test "ensemble of 3 pairs · pass 1 of $npass · 1 of 3 pairs" in texts
-            @test last(texts) == "ensemble of 3 pairs · pass $npass of $npass · 3 of 3 pairs"
+            @test "ensemble of 3 pairs, pass 1 of $npass, 1 of 3 pairs" in texts
+            @test last(texts) == "ensemble of 3 pairs, pass $npass of $npass, 3 of 3 pairs"
             @test wf.results_path[] == out && nframes(wf.explorer[]) == 1
             @test step_status(wf, :results) == (:ok, "ensemble.jld2")
             @test load_recipe(out) == workflow_recipe(wf)
@@ -455,7 +455,7 @@
             wf.run.output_path[] = canceled
             on(p -> p[1] == 1 && cancel_run!(wf), wf.run.progress)
             start_run!(wf; spawn = false)
-            @test wf.run.status[] == "canceled; an ensemble keeps no partial result"
+            @test wf.run.status[] == "canceled. An ensemble keeps no partial result"
             @test isempty(wf.run.completed[]) && !isfile(canceled)
             @test wf.run.progress[][1] == 1
             @test wf.results_path[] == out              # the previous results stay
@@ -472,9 +472,9 @@
         rs = RunState()
         rs.mode[] = :ensemble; rs.pairs[] = 10; rs.cameras[] = 2
         rs.progress[] = (25, 60)
-        @test run_progress(rs) == "ensemble of 10 pairs · camera 1 · pass 3 of 3 · 5 of 10 pairs"
+        @test run_progress(rs) == "ensemble of 10 pairs, camera 1, pass 3 of 3, 5 of 10 pairs"
         rs.progress[] = (35, 60)
-        @test run_progress(rs) == "ensemble of 10 pairs · camera 2 · pass 1 of 3 · 5 of 10 pairs"
+        @test run_progress(rs) == "ensemble of 10 pairs, camera 2, pass 1 of 3, 5 of 10 pairs"
         rs.mode[] = :sequence; rs.progress[] = (4, 10)
         @test run_progress(rs) == "4 of 10 pairs"
     end

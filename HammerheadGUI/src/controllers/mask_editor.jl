@@ -306,5 +306,5 @@ function status_text(me::MaskEditor)
     isempty(me.active[]) || push!(parts, "drawing ($(length(me.active[])) vertices)")
     me.hole_mode[] && isempty(me.active[]) && push!(parts, "next polygon is a hole")
     me.selected[] === nothing || push!(parts, "selected: $(me.selected[])")
-    return join(parts, " · ")
+    return join(parts, ", ")
 end

@@ -470,8 +470,8 @@ function step_status(wf::AbstractWorkflow, step::Symbol)
         wf.test.running[] && return (:busy, "testing…")
         s = test_summary(wf.test)
         s === nothing && return (:ok, txt)
-        test_stale(wf) && return (:attention, txt * " · settings changed since the test")
-        return (:ok, txt * " · " * test_brief(s))
+        test_stale(wf) && return (:attention, txt * ". Settings changed since the test")
+        return (:ok, txt * ". " * test_brief(s))
     elseif step === :run
         rs = wf.run
         rs.running[] && return (:busy, run_progress(rs))

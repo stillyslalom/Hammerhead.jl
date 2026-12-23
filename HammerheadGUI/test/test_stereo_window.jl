@@ -15,7 +15,7 @@
     @test c.frame[3][] ≈ permutedims(Float32.(fx.files1[1]))
     set_camera!(wf, 2)
     @test c.frame[3][] ≈ permutedims(Float32.(fx.files2[1]))
-    @test startswith(c.ax.title[], "camera 2 · frame A")
+    @test startswith(c.ax.title[], "camera 2, frame A")
     set_camera!(wf, 1)
     @test !isempty(colorbuffer(c.fig; px_per_unit = 1))
 

@@ -577,6 +577,132 @@ progress {
   padding: 3px 10px;
 }
 
+/* the Help panel */
+
+.help {
+  position: fixed;
+  /* left of the settings and above the scrubber and the status bar */
+  right: 376px;
+  bottom: 76px;
+  z-index: 20;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / 140px minmax(0, 1fr);
+  width: min(620px, calc(100vw - 388px));
+  height: min(520px, calc(100vh - 120px));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+}
+
+@media (max-width: 860px) {
+  .help {
+    right: 12px;
+    width: min(620px, calc(100vw - 24px));
+  }
+}
+
+.help header {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.help header input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.help header button {
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.help-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px;
+  border-right: 1px solid var(--border);
+  overflow: auto;
+}
+
+.help-pages button {
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.help-pages button:hover,
+.help-pages button.current {
+  background: var(--selected);
+}
+
+.help-topics {
+  padding: 2px 16px 24px;
+  overflow: auto;
+  line-height: 1.5;
+}
+
+.help-topics section {
+  margin: 0 -8px;
+  padding: 1px 8px;
+  border-radius: 6px;
+}
+
+.help-topics section.marked {
+  background: #fff6d6;
+}
+
+.help-topics h3 {
+  margin: 10px 0 4px;
+  font-size: 13px;
+}
+
+.help-topics p {
+  margin: 6px 0;
+}
+
+.help-topics ul,
+.help-topics ol {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+
+/* the ⓘ beside a heading or a control */
+
+.inspector button.info {
+  margin-left: 3px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 400;
+  opacity: 0.75;
+  cursor: pointer;
+}
+
+.inspector button.info:hover {
+  background: none;
+  opacity: 1;
+}
+
 /* the file dialog */
 
 .file-dialog {

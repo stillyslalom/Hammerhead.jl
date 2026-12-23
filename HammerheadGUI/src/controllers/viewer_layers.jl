@@ -275,8 +275,8 @@ function _plate_note(wf::AbstractWorkflow)
     shown = _shown_plate(wf)
     shown === nothing && return ""
     scale = _residual_scale(shown[1])
-    scale === nothing && return " · no fit: dots as detected"
-    return " · residual arrows ×$(number_text(scale.gain))"
+    scale === nothing && return ", not fitted"
+    return ", residual arrows ×$(number_text(scale.gain))"
 end
 
 # Returns the scale of the drawn errors, or `nothing` when no errors are drawn.

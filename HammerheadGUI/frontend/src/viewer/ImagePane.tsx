@@ -88,14 +88,14 @@ export function ImagePane() {
           <div className="viewer-empty">
             <p>No frames yet</p>
             <button type="button" onClick={() => (session.call("hh_set_step", "images"), showInspector())}>
-              Choose the recording's frames
+              Add frames
             </button>
           </div>
         )}
       </div>
       <div className="viewer-readout">
         <span>{readout}</span>
-        {bytes(shade, "cells").length > 0 && <span className="shade-key">shaded: excluded from the analysis</span>}
+        {bytes(shade, "cells").length > 0 && <span className="shade-key">Shaded area is excluded</span>}
       </div>
     </div>
   );

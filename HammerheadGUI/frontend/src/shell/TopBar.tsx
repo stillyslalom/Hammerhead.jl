@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useHost } from "../host";
+import { openHelp } from "../help/help";
 import type { Commands } from "../protocol";
 import { useApp, useCall, useSession } from "../session/session";
 import { frameRateText, measureFrameRate } from "../viewer/frameRate";
@@ -22,8 +23,8 @@ export function testText(mode: string, pair: number): string {
 }
 
 const TEST_TIPS: Record<string, string> = {
-  ensemble: "Run the settings on the first pairs as an ensemble, exactly as the batch will",
-  tracking: "Track particles through up to ten frames from the representative pair",
+  ensemble: "Test the settings on an ensemble of the first pairs",
+  tracking: "Test the settings on a few frames",
 };
 
 export function runText(mode: string, pairs: number, frames: number): string {
@@ -55,22 +56,7 @@ export function useRun(): () => void {
   };
 }
 
-const KEYS = [
-  "Left and right arrow: previous and next pair or result",
-  "A and B: frame A and frame B",
-  "Ctrl+Enter: test the settings on the pair",
-  "Ctrl+B, Ctrl+I, Ctrl+J: collapse or open the left, right, and bottom pane",
-  "Ctrl+O, Ctrl+S: open and save settings",
-  "",
-  "In a viewer:",
-  "Wheel: zoom at the pointer",
-  "Drag: move the view",
-  "Shift+drag: zoom to a box",
-  "F: show the whole picture",
-  "Backspace, Escape, Delete: undo a point, cancel the drawing, remove the selection",
-].join("\n");
-
-const MENUS = ["File", "View"] as const;
+const MENUS = ["File", "View", "Help"] as const;
 
 function useMenus(resetLayout: () => void): (menu: (typeof MENUS)[number]) => readonly MenuItem[] {
   const session = useSession();
@@ -117,8 +103,15 @@ function useMenus(resetLayout: () => void): (menu: (typeof MENUS)[number]) => re
         },
         { text: "Save results…", enabled: app.resultsInMemory, run: withPath(SAVE_RESULTS, "hh_save_run_results") },
         null,
-        { text: "Save the image viewer as PNG…", enabled: (app.frameCount ?? 0) > 0 || (app.camera1Frames ?? 0) > 0, run: savePicture("image") },
-        { text: "Save the results viewer as PNG…", enabled: app.hasResults, run: savePicture("results") },
+        { text: "Save image viewer as PNG…", enabled: (app.frameCount ?? 0) > 0 || (app.camera1Frames ?? 0) > 0, run: savePicture("image") },
+        { text: "Save results viewer as PNG…", enabled: app.hasResults, run: savePicture("results") },
+      ];
+    }
+    if (menu === "Help") {
+      return [
+        { text: "Help", shortcut: "F1", run: () => openHelp() },
+        { text: "Keyboard and mouse", run: () => openHelp("start.keys") },
+        { text: "Testing and running", run: () => openHelp("start.test") },
       ];
     }
     return [
@@ -131,11 +124,10 @@ function useMenus(resetLayout: () => void): (menu: (typeof MENUS)[number]) => re
       { text: "Reading", run: () => showPanel("reading") },
       { text: "Messages", run: () => showPanel("messages") },
       null,
-      { text: "Show the whole picture", shortcut: "F", run: () => session.call("hh_reset_view") },
-      { text: "Reset the layout", run: resetLayout },
+      { text: "Show whole picture", shortcut: "F", run: () => session.call("hh_reset_view") },
+      { text: "Reset layout", run: resetLayout },
       null,
-      { text: "Keyboard and mouse…", run: () => overlays.confirm({ title: "Keyboard and mouse", text: KEYS, acceptText: "Close" }) },
-      { text: "Measure the frame rate", run: measure },
+      { text: "Measure frame rate", run: measure },
     ];
   };
 }
@@ -194,7 +186,7 @@ export function TopBar({ resetLayout }: { resetLayout: () => void }) {
         ))}
       </span>
       <span className="top-title">{app.title}</span>
-      <button type="button" title={problem || `${TEST_TIPS[app.mode] ?? "Run the settings on the representative pair, exactly as the batch will"} (Ctrl+Enter)`} disabled={app.testRunning || problem !== ""} onClick={test}>
+      <button type="button" title={problem || `${TEST_TIPS[app.mode] ?? "Test the settings on the representative pair"} (Ctrl+Enter)`} disabled={app.testRunning || problem !== ""} onClick={test}>
         {app.testRunning && <span className="spinner" aria-hidden="true" />}
         {testText(app.mode, app.testPair)}
       </button>
@@ -209,7 +201,7 @@ export function TopBar({ resetLayout }: { resetLayout: () => void }) {
           </button>
         </>
       ) : (
-        <button type="button" className="primary" title={problem || "Process the whole recording with the current settings"} disabled={problem !== ""} onClick={run}>
+        <button type="button" className="primary" title={problem || "Process the whole recording"} disabled={problem !== ""} onClick={run}>
           {runText(app.mode, app.recordingPairs, app.frameCount)}
         </button>
       )}

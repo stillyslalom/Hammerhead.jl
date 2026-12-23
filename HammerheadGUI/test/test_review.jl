@@ -21,7 +21,7 @@
         @test isempty(rows(p, :plates2Model))
         image = viewer_layer(l, :image)
         @test (image.rows, image.cols) == size(fx.plates[1][1])
-        @test startswith(image.title, "plate 1 of 3 · z = -3 cm · residual arrows ×")      # no camera number
+        @test startswith(image.title, "plate 1 of 3, z = -3 cm, residual arrows ×")      # no camera number
 
         # a plate that the script selects is shown, and so is one selected on the page
         set_plane!(cr1, 2)
@@ -57,10 +57,10 @@
         rv = ReviewSession(cr1, cr2)
         p, l = Presenter(rv.wf; review = rv), ViewerLayers(rv.wf)
         @test length(rows(p, :plates2Model)) == 3
-        @test startswith(viewer_layer(l, :image).title, "camera 1 · plate")
+        @test startswith(viewer_layer(l, :image).title, "camera 1, plate")
         run!(p, :hh_select_plate, 2, 2)
         update_layers!(l)
-        @test cr2.plane[] == 2 && startswith(viewer_layer(l, :image).title, "camera 2 · plate 2")
+        @test cr2.plane[] == 2 && startswith(viewer_layer(l, :image).title, "camera 2, plate 2")
         @test p.shown["reviewSummary"] == fit_summary(cr2)
         run!(p, :hh_review_model, "pinhole")                 # both cameras of a rig use one model
         @test cr1.model[] === cr2.model[] === :pinhole
@@ -72,7 +72,7 @@
         # one plane is too few for either model
         rv = ReviewSession(CalibrationReview(fx.plates[1][1:1], fx.zs[1:1]; detect...))
         p, l = Presenter(rv.wf; review = rv), ViewerLayers(rv.wf)
-        @test occursin("no fit", viewer_layer(l, :image).title)
+        @test occursin("not fitted", viewer_layer(l, :image).title)
         @test viewer_layer(l, :overlay).error_high == 0
         @test !isempty(p.shown["reviewSummary"])
     end
@@ -92,7 +92,7 @@
         @test p.shown["review"] == "selfcal" && p.shown["reviewSummary"] == selfcal_summary(rv.report)
         @test p.shown["reviewModel"] == ""
         @test (p.shown["pairIndex"], p.shown["pairCount"]) == (1, 2)
-        @test startswith(p.shown["resultsLabel"], "disparity camera 1 → 2, pass 1 of 2 · arrows ×")
+        @test startswith(p.shown["resultsLabel"], "disparity camera 1 → 2, pass 1 of 2, arrows ×")
         first_scale = viewer_layer(l, :result_vectors).scale
         run!(p, :hh_step_pair, 1)
         @test occursin("pass 2 of 2", p.shown["resultsLabel"])
@@ -104,7 +104,7 @@
 
         none = ReviewSession(report(PIVResult[]))
         p = Presenter(none.wf; review = none)
-        @test !p.shown["hasResults"] && occursin("keep_disparity_maps", p.shown["reviewSummary"])
+        @test !p.shown["hasResults"] && occursin("Pass 1", p.shown["reviewSummary"])
     end
 
     @testset "Results" begin

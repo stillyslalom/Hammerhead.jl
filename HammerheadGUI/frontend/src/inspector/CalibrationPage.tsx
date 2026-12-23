@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useApp, useCall, useRows } from "../session/session";
 import { OPEN_CALIBRATION, SAVE_CALIBRATION, openFrames, useChooseFile } from "../shell/files";
 import { usePickPanes } from "../shell/panes";
-import { Button, Buttons, CheckRow, ChoiceRow, ErrorText, Note, NumberRow, Pages, Section, StatusNote, TextRow } from "./controls";
+import { Button, Buttons, CheckRow, ChoiceRow, ErrorText, Heading, Note, NumberRow, Pages, Section, StatusNote, TextRow } from "./controls";
 import { EditBox } from "./EditBox";
 
 const TABS = [
@@ -13,7 +13,7 @@ const TABS = [
 ];
 const ORIENTATIONS = [
   { value: "image", text: "Upright camera" },
-  { value: "fiducials", text: "From the fiducial markers" },
+  { value: "fiducials", text: "From fiducial markers" },
 ];
 export const MODELS = [
   { value: "soloff", text: "Soloff polynomial" },
@@ -49,7 +49,7 @@ function Plates() {
   const camera = picked ?? (app.camera === 2 ? 2 : 1);
   const plates = camera === 2 ? plates2 : plates1;
   return (
-    <Section id="calibration.plates" title="Plate images">
+    <Section id="calibration.plates" title="Plate images" help="calibration.plates">
       <Pages
         label="Camera"
         pages={[1, 2].map((k) => ({ key: String(k), text: `Camera ${k} (${k === 1 ? app.calPlates1 : app.calPlates2})` }))}
@@ -75,7 +75,7 @@ function Plates() {
                   <button
                     type="button"
                     className="link"
-                    title="Show this plate in the image viewer"
+                    title="Show plate in the image viewer"
                     onClick={() => {
                       call("hh_select_plate", camera, plate.number);
                       show("plate");
@@ -89,7 +89,7 @@ function Plates() {
                   <EditBox className="short" aria-label={`z of plate ${plate.number}`} value={plate.z} onCommit={(text) => call("hh_set_plate_z", camera, plate.number, text)} />
                 </td>
                 <td>
-                  <button type="button" className="square" title="Remove this plate" onClick={() => call("hh_remove_plate", camera, plate.number)}>
+                  <button type="button" className="square" title="Remove plate" onClick={() => call("hh_remove_plate", camera, plate.number)}>
                     ✕
                   </button>
                 </td>
@@ -111,7 +111,6 @@ function Plates() {
         />
         <Button text="Clear" disabled={plates.length === 0} onClick={() => call("hh_clear_plates", camera)} />
       </Buttons>
-      <Note text="New plates start at z = 0. Enter each plate's z." />
     </Section>
   );
 }
@@ -121,9 +120,9 @@ function Detection() {
   const call = useCall();
   const set = (option: string) => (value: string | boolean) => call("hh_calibration_option", option, value);
   return (
-    <Section id="calibration.detection" title="Dot grid and camera model">
+    <Section id="calibration.detection" title="Dot grid and camera model" help="calibration.detection">
       <TextRow label="Dot spacing" unit={app.calLengthUnit} placeholder="e.g. 15" value={app.calSpacing} onCommit={set("spacing")} />
-      <TextRow label="Origin offset (x, y)" unit={app.calLengthUnit} placeholder="none" tip="World position of the dot at the square marker, from the origin dot" value={app.calOriginOffset} onCommit={set("origin_offset")} />
+      <TextRow label="Origin offset (x, y)" unit={app.calLengthUnit} placeholder="none" tip="Dot at the square marker, from the origin dot" value={app.calOriginOffset} onCommit={set("origin_offset")} />
       <CheckRow label="Two-level plate" checked={app.calTwoLevel} onToggle={set("two_level")} />
       <TextRow label="Level separation" unit={app.calLengthUnit} disabled={!app.calTwoLevel} value={app.calLevelSeparation} onCommit={set("level_separation")} />
       <CheckRow label="Dark dots on a bright plate" checked={app.calInvert} onToggle={set("invert")} />
@@ -139,7 +138,7 @@ function Fit() {
   const call = useCall();
   const show = useShow();
   return (
-    <Section id="calibration.fit" title="Fit">
+    <Section id="calibration.fit" title="Fit" help="calibration.fit">
       <ErrorText text={app.calError} />
       <Buttons>
         <Button
@@ -153,9 +152,8 @@ function Fit() {
         />
         {app.calFitting && <span className="spinner" aria-label="Fitting" />}
       </Buttons>
-      {app.calFitStale && <Note tone="warning" text="Plates or detection settings changed since the fit. Fit again." />}
+      {app.calFitStale && <Note tone="warning" text="Settings changed since the fit" />}
       <StatusNote text={app.calFitStatus} />
-      {app.calFitted && <Note text="Dots are colored by reprojection error, and the residual arrows are magnified by the factor in the viewer's title." />}
     </Section>
   );
 }
@@ -167,9 +165,9 @@ function Grid() {
   const set = (option: string) => (value: string) => call("hh_calibration_option", option, value);
   const disabled = !app.calCanBuild;
   return (
-    <Section id="calibration.grid" title="Common dewarp grid">
+    <Section id="calibration.grid" title="Common dewarp grid" help="calibration.grid">
       <ChoiceRow label="Coverage" options={COVERAGES} disabled={disabled} value={app.calCoverage} onPick={set("coverage")} />
-      <TextRow label="Node spacing" unit={`${app.calLengthUnit}, or auto`} tip={'"auto" matches the cameras\' pixel size'} disabled={disabled} value={app.calGridSpacing} onCommit={set("grid_spacing")} />
+      <TextRow label="Node spacing" unit={app.calLengthUnit} tip={'"auto" matches the camera pixel size'} disabled={disabled} value={app.calGridSpacing} onCommit={set("grid_spacing")} />
       <TextRow label="Plane z" unit={app.calLengthUnit} disabled={disabled} value={app.calGridZ} onCommit={set("grid_z")} />
       <TextRow label="Margin" unit={app.calLengthUnit} disabled={disabled} value={app.calMargin} onCommit={set("margin")} />
       <Buttons>
@@ -193,8 +191,7 @@ function SelfCalibration() {
   const call = useCall();
   const show = useShow();
   return (
-    <Section id="calibration.selfcal" title="Self-calibration">
-      <Note text="Correlates the two cameras' dewarped images of the same instant and moves the world frame onto the light sheet (Wieneke 2005). It needs the dewarp grid and the particle frames of both cameras." />
+    <Section id="calibration.selfcal" title="Self-calibration" help="calibration.selfcal">
       <NumberRow label="Use the first" unit="pairs" disabled={!app.hasDewarpers} value={app.calSelfcalPairs} min={1} max={1000} onPick={(value) => call("hh_calibration_option", "selfcal_pairs", value)} />
       <CheckRow label="Keep disparity maps" disabled={!app.hasDewarpers} checked={app.calKeepMaps} onToggle={(on) => call("hh_calibration_option", "keep_disparity_maps", on)} />
       <Buttons>
@@ -214,10 +211,9 @@ function SelfCalibration() {
       {app.calHasMaps && (
         <>
           <NumberRow label="Disparity of pass" unit={`of ${app.calSelfcalPasses}`} value={app.calDisparityPass} min={1} max={Math.max(app.calSelfcalPasses, 1)} onPick={(value) => call("hh_set_disparity_pass", value)} />
-          <Note text="Arrows run from camera 1 to camera 2, with one scale for every pass. They shrink once the correction is applied." />
           {app.viewerVectors !== "disparity" && (
             <Buttons>
-              <Button text="Show the disparity map" onClick={() => show("dewarped", "disparity")} />
+              <Button text="Show disparity map" onClick={() => show("dewarped", "disparity")} />
             </Buttons>
           )}
         </>
@@ -234,11 +230,11 @@ export function CalibrationPage() {
   const page = app.calibrationPage;
   return (
     <>
-      <h2>Calibration</h2>
+      <Heading title="Calibration" help="calibration.files" />
       <Note text={app.calSummary} />
       <Buttons>
-        <Button text="Open calibration…" tip="A saved calibration, or the one stored with stereo results" onClick={() => choose(OPEN_CALIBRATION, ([path]) => call("hh_open_calibration", path))} />
-        <Button text="Save calibration…" tip="Both cameras (with an applied self-calibration) and the dewarp grid" disabled={!app.hasDewarpers} onClick={() => choose(SAVE_CALIBRATION, ([path]) => call("hh_save_calibration", path))} />
+        <Button text="Open calibration…" tip="From a calibration file or stereo results" onClick={() => choose(OPEN_CALIBRATION, ([path]) => call("hh_open_calibration", path))} />
+        <Button text="Save calibration…" tip="Both cameras and the dewarp grid" disabled={!app.hasDewarpers} onClick={() => choose(SAVE_CALIBRATION, ([path]) => call("hh_save_calibration", path))} />
       </Buttons>
       <Pages label="Calibration" pages={TABS} value={page} onPick={(key) => call("hh_set_calibration_page", key)} />
       {page === "plates" && <Plates />}

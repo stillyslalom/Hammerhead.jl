@@ -181,3 +181,12 @@
         @test isempty(setdiff(filter(!contains(web), string.(P.COMMANDS)), names(r"\bJulia\.(hh_\w+)")))
     end
 end
+
+# Commas, periods, and line breaks separate the facts of a text in the window. The text is
+# composed in the controllers and presenter, so the sources are checked as a whole.
+@testset "The window's text has no middle dot" begin
+    src = joinpath(@__DIR__, "..", "src")
+    files = [joinpath(d, f) for (d, _, fs) in walkdir(src) for f in fs if endswith(f, r"\.(jl|qml)")]
+    @test length(files) > 40
+    @test isempty(filter(f -> occursin('·', read(f, String)), files))
+end

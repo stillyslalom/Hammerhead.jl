@@ -105,7 +105,7 @@ export function FileDialog({ prompt, close }: { prompt: FilePrompt; close: () =>
       >
         <h2>{request.title}</h2>
         <div className="file-path">
-          <button type="button" title="Open the folder above" disabled={(listing?.parent ?? "") === ""} onClick={() => go(listing?.parent ?? "")}>
+          <button type="button" title="Folder above" disabled={(listing?.parent ?? "") === ""} onClick={() => go(listing?.parent ?? "")}>
             ↑
           </button>
           <input aria-label="Folder" value={path} spellCheck={false} onChange={(event) => setPath(event.target.value)} />
@@ -132,12 +132,12 @@ export function FileDialog({ prompt, close }: { prompt: FilePrompt; close: () =>
                 {!entry.folder && <span className="file-size">{sizeText(entry.size)}</span>}
               </li>
             ))}
-            {listing !== null && shown.length === 0 && <li className="muted">Nothing to choose in this folder</li>}
+            {listing !== null && shown.length === 0 && <li className="muted">No matching files</li>}
           </ul>
         </div>
         <div className="file-foot">
           {request.kind === "save" && <input aria-label="File name" value={name} spellCheck={false} onChange={(event) => setName(event.target.value)} />}
-          {request.kind === "openMany" && <span className="muted">{chosen.length === 0 ? "Ctrl or Shift selects several files" : `${chosen.length} selected`}</span>}
+          {request.kind === "openMany" && <span className="muted">{chosen.length === 0 ? "Ctrl or Shift selects several" : `${chosen.length} selected`}</span>}
           {request.filters.length > 1 && (
             <select aria-label="File type" value={filter} onChange={(event) => setFilter(Number(event.target.value))}>
               {request.filters.map((f, k) => (

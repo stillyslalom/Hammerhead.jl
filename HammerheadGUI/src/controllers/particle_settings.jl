@@ -156,13 +156,13 @@ end
 """
     particles_summary(ps::ParticleSettings, mode) -> String
 
-One line for the step rail, e.g. `"PTV · search 3 px · PIV predictor"`.
+One line for the step rail, e.g. `"PTV, search 3 px, PIV predictor"`.
 """
 function particles_summary(ps::ParticleSettings, mode::Symbol)
     p = ps.ptv[]
-    txt = (mode === :tracking ? "tracking" : "PTV") * " · search $(display_number(p.search_radius)) px"
-    txt *= ps.predictor[] === :piv ? " · PIV predictor" : " · no predictor"
+    txt = (mode === :tracking ? "tracking" : "PTV") * ", search $(display_number(p.search_radius)) px"
+    txt *= ps.predictor[] === :piv ? ", PIV predictor" : ", no predictor"
     mode === :tracking &&
-        (txt *= " · tracks ≥ $(ps.min_track_length[])" * (ps.max_gap[] > 0 ? ", gaps ≤ $(ps.max_gap[])" : ""))
+        (txt *= ", tracks ≥ $(ps.min_track_length[])" * (ps.max_gap[] > 0 ? ", gaps ≤ $(ps.max_gap[])" : ""))
     return txt
 end

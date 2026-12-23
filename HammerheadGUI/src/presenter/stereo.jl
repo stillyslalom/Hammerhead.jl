@@ -46,7 +46,7 @@ function _scale_summary(wf::StereoWorkflow)
     unit = wf.calibration.length_unit[]
     sc === nothing && return "no time scale: velocities stay in $unit per frame"
     tu = sc.time_unit == "frame" && sc.dt != 1 ? "frames" : sc.time_unit
-    return "$(number_text(sc.dt)) $tu between exposures · lengths in $(sc.length_unit)"
+    return "$(number_text(sc.dt)) $tu between exposures, lengths in $(sc.length_unit)"
 end
 
 function _refresh_frames!(p::Presenter, wf::StereoWorkflow)
@@ -85,7 +85,7 @@ function _plate_infos(p::Presenter, wf::StereoWorkflow, k::Int)
         if pe !== nothing && !isempty(pe.errors)
             rms = sqrt(sum(abs2, pe.errors) / length(pe.errors))
             r2(x) = Controllers.display_number(round(x; sigdigits = 2))
-            s *= " · rms $(r2(rms)) · max $(r2(maximum(pe.errors))) px"
+            s *= ", rms $(r2(rms)), max $(r2(maximum(pe.errors))) px"
         end
         s
     end
@@ -134,7 +134,6 @@ function _refresh_window!(p::Presenter, wf::StereoWorkflow)
     _set!(p, "calBuilding", cal.building[])
     _set!(p, "calGridStatus", cal.grid_status[])
     _set!(p, "hasDewarpers", cal.dewarpers[] !== nothing)
-    _set!(p, "calFitted", Controllers._fitted(cal))
     _set!(p, "calSelfcalPairs", cal.selfcal_pairs[])
     _set!(p, "calKeepMaps", cal.keep_disparity_maps[])
     _set!(p, "calSelfcalRunning", cal.selfcal_running[])

@@ -263,7 +263,7 @@ _load_specific!(wf::PlanarWorkflow, r::PIVRecipe) =
 
 _check_recipe(::PlanarWorkflow, r::PIVRecipe) =
     r.preprocessing isa Tuple &&
-    throw(ArgumentError("these settings preprocess each camera separately; open them in the stereo window"))
+    throw(ArgumentError("these settings preprocess each camera separately. Open them for a stereo recording"))
 
 """
 Frames a tracking test follows: the representative pair's first frame and
@@ -330,7 +330,7 @@ function _step_status(wf::PlanarWorkflow, step::Symbol)
         parts = _prepare_parts(wf)
         wf.roi[] === nothing || push!(parts, "ROI")
         wf.scale[] === nothing || push!(parts, "scaled")
-        return (:ok, isempty(parts) ? "full image, no preprocessing" : join(parts, " · "))
+        return (:ok, isempty(parts) ? "full image, no preprocessing" : join(parts, ", "))
     end
     throw(ArgumentError("unknown step :$step"))
 end

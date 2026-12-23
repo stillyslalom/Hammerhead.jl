@@ -72,7 +72,7 @@ end
 # the atlas texture through a callback that runs outside Qt's render, where
 # no GL context is current, and draws as garbage; glyphs in the atlas before
 # the first render upload with it.
-const _CANVAS_GLYPHS = vcat(Char(32):Char(126), collect("°±²³·¼×÷ΓΔεπσωµ–—−…›→↔∘≤≥≈|"))
+const _CANVAS_GLYPHS = vcat(Char(32):Char(126), collect("°±²³¼×÷ΓΔεπσωµ–—−…›→↔∘≤≥≈|"))
 
 # Rendering these glyphs takes ~3 s, so the warmed atlas is cached on disk
 # next to Makie's own atlas cache and loaded on the next start, provided no
