@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "Hammerhead.jl contributors",
+    "category": "Education",
+    "shortDescription": "Particle image velocimetry",
+    "resources": { "../../../build/Hammerhead/": "backend/" },
+    "windows": {
+      "nsis": { "installMode": "currentUser" }
+    },
+    "macOS": {
+      "minimumSystemVersion": "12.0"
+    }
+  }
+}
