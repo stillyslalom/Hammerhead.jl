@@ -1,12 +1,13 @@
 # The graphical user interface (GUI) controller–view split
 
 HammerheadGUI keeps everything the window knows and does in plain Julia
-**controllers**. The Qt window and its Makie **canvases** only display
-controller state and forward the user's input. Every button and every click on
+**controllers**. A **presenter** turns them into the text and values a window
+shows, and the Qt window with its Makie **canvases** only displays those and
+forwards the user's input. Every button and every click on
 the image is a controller function, so a script can perform the same steps,
 and the tests check them without a display.
 
-## Three layers
+## Four layers
 
 - **Controllers** (`HammerheadGUI.Controllers`) hold the state in
   [`Observables`](https://juliagizmos.github.io/Observables.jl/stable/) and
@@ -25,9 +26,14 @@ and the tests check them without a display.
   with their reprojection residuals, and shows the later steps on the
   dewarped grid, so a click lands in the grid coordinates the mask and probe
   use.
-- **The Qt shell** lays out the step pages in QML. It mirrors the controller
-  values QML displays into one property map and calls controller functions
-  when a control changes.
+- **The presenter** (`HammerheadGUI.Presenters`) holds what a window shows for
+  the open session: named properties, such as the pair test's summary, and
+  rows, such as the pass schedule. It reports each change to the window and
+  runs the window's commands. It imports neither Makie nor Qt, so
+  the tests run every command without a display.
+- **The Qt shell** lays out the step pages in QML. It passes the presenter's
+  changes on to QML, calls the presenter's commands when a control changes,
+  and owns the canvases.
 
 The workflow is the single source of the settings. Its `preprocessing`,
 `mask`, `roi` and `scale` fields are what the Prepare editors edit, and
@@ -40,14 +46,19 @@ the window does not show.
 
 A click on the image becomes `canvas_click!(wf, x, y)` in image coordinates;
 a right-click becomes `canvas_alt_click!(wf)`, and keys such as Backspace,
-Escape and Delete become `canvas_key!(wf, key)`. The controller decides what
-the gesture means from the step and the open Prepare page: place the
-correlation probe, add a mask vertex or select a polygon, set a region
-corner, or set a scale point. On the Results step, clicks go to the
-explorer's tool (inspect, profile, or circulation). A gesture the
-controller does not use stays with the viewer, so dragging still zooms and
-pans. This is why the [GUI tour](../tutorials/gui_tour.md) can show the code
-for each click: it is the same call.
+Escape and Delete become `canvas_key!(wf, key)`. The viewer's active tool
+decides what the gesture means: place the correlation probe, add a mask vertex
+or select a polygon, set a region corner, or set a scale point. On the Results
+step, clicks go to the explorer's tool (inspect, profile, or circulation). A
+gesture the controller does not use stays with the viewer, so dragging still
+zooms and pans. This is why the [GUI tour](../tutorials/gui_tour.md) can show
+the code for each click: it is the same call.
+
+The tool is part of the viewer's state, `wf.viewer`, together with the picture
+shown and the overlays drawn on it. In the window the open step sets this state.
+A script can also set it directly, for example
+`set_viewer!(wf; tool = :mask, vectors = :run)` to draw a mask over the vectors
+of the latest finished pair.
 
 ## Canvases never create plots after display
 

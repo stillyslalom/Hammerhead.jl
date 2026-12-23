@@ -204,15 +204,15 @@ function stereo_shots()
         fit_calibration!(cal)
     end)
     st!(w, sh -> cal.dewarpers[] !== nothing && !cal.fitting[] && !cal.building[],
-        sh -> HammerheadGUI.hh_select_plate(1, 2))
+        sh -> HammerheadGUI.Presenters.hh_select_plate(1, 2))
     st!(w, sh -> waited(w, 1.5), sh -> grab!("stereo_calibration_plates"))
     st!(w, sh -> grabbed(w, "stereo_calibration_plates"), sh -> begin
-        HammerheadGUI.hh_set_calibration_page("detection")
+        HammerheadGUI.Presenters.hh_set_calibration_page("detection")
     end)
     st!(w, sh -> waited(w, 1), sh -> grab!("stereo_calibration_detection"))
     st!(w, sh -> grabbed(w, "stereo_calibration_detection"), sh -> begin
         # Calibration › Self-calibration on both pairs, then apply it
-        HammerheadGUI.hh_set_calibration_page("selfcal")
+        HammerheadGUI.Presenters.hh_set_calibration_page("selfcal")
         set_calibration_option!(cal, :selfcal_pairs, 2)
         start_selfcal!(wf)
     end)

@@ -31,79 +31,79 @@ fx = stereo_rig(acquisitions = 2)
     # the first tick it is ready, then the next stage waits.
     stages = Any[]
     st!(ready, act) = push!(stages, (ready, act))
-    st!(sh -> waited(1) && frame_size(sh.wf.frames1) !== nothing &&
-            frame_size(sh.wf.frames2) !== nothing,
+    st!(sh -> waited(1) && frame_size(sh.p.wf.frames1) !== nothing &&
+            frame_size(sh.p.wf.frames2) !== nothing,
         sh -> grab("images"))
     st!(sh -> grabbed("images"), sh -> begin
         # Calibration: plates (in memory), z and detection through the bridge, fit
-        cal = sh.wf.calibration
-        HammerheadGUI.hh_set_step("calibration")
+        cal = sh.p.wf.calibration
+        HammerheadGUI.Presenters.hh_set_step("calibration")
         for k in 1:2, img in fx.plates[k]
             add_plate!(cal, k, img, 0.0)
         end
         for (i, z) in enumerate(fx.zs), k in 1:2
-            HammerheadGUI.hh_set_plate_z(k, i, string(z))
+            HammerheadGUI.Presenters.hh_set_plate_z(k, i, string(z))
         end
-        HammerheadGUI.hh_calibration_option("spacing", "15")
-        HammerheadGUI.hh_calibration_option("origin_offset", "30, 7.5")
-        HammerheadGUI.hh_calibration_option("grid_spacing", "0.3")
-        HammerheadGUI.hh_fit_calibration()
+        HammerheadGUI.Presenters.hh_calibration_option("spacing", "15")
+        HammerheadGUI.Presenters.hh_calibration_option("origin_offset", "30, 7.5")
+        HammerheadGUI.Presenters.hh_calibration_option("grid_spacing", "0.3")
+        HammerheadGUI.Presenters.hh_fit_calibration()
     end)
-    st!(sh -> (cal = sh.wf.calibration; cal.dewarpers[] !== nothing && !cal.fitting[] && !cal.building[]),
+    st!(sh -> (cal = sh.p.wf.calibration; cal.dewarpers[] !== nothing && !cal.fitting[] && !cal.building[]),
         sh -> begin
-        HammerheadGUI.hh_select_plate(1, 2)
+        HammerheadGUI.Presenters.hh_select_plate(1, 2)
         push!(seen, :fitted)
-        occursin("dots · rms", sh.rows["plates1"][2].info) && push!(seen, :plate_info)
+        occursin("dots · rms", sh.p.rows[:plates1Model][2].info) && push!(seen, :plate_info)
     end)
     st!(sh -> waited(0.5), sh -> grab("calibration"))
-    st!(sh -> grabbed("calibration"), sh -> (HammerheadGUI.hh_set_calibration_page("detection"); grab("detection")))
-    st!(sh -> grabbed("detection"), sh -> (HammerheadGUI.hh_set_calibration_page("grid"); grab("grid")))
+    st!(sh -> grabbed("calibration"), sh -> (HammerheadGUI.Presenters.hh_set_calibration_page("detection"); grab("detection")))
+    st!(sh -> grabbed("detection"), sh -> (HammerheadGUI.Presenters.hh_set_calibration_page("grid"); grab("grid")))
     st!(sh -> grabbed("grid"), sh -> begin
-        HammerheadGUI.hh_set_calibration_page("selfcal")
-        HammerheadGUI.hh_calibration_option("selfcal_pairs", 2)
-        HammerheadGUI.hh_start_selfcal()
+        HammerheadGUI.Presenters.hh_set_calibration_page("selfcal")
+        HammerheadGUI.Presenters.hh_calibration_option("selfcal_pairs", 2)
+        HammerheadGUI.Presenters.hh_start_selfcal()
     end)
-    st!(sh -> !sh.wf.calibration.selfcal_running[] && waited(0.5), sh -> begin
-        sh.wf.calibration.selfcal[] !== nothing && push!(seen, :selfcal)
-        HammerheadGUI.hh_apply_selfcal()
+    st!(sh -> !sh.p.wf.calibration.selfcal_running[] && waited(0.5), sh -> begin
+        sh.p.wf.calibration.selfcal[] !== nothing && push!(seen, :selfcal)
+        HammerheadGUI.Presenters.hh_apply_selfcal()
     end)
-    st!(sh -> sh.wf.calibration.selfcal_applied[] && waited(0.5), sh -> grab("selfcal"))
+    st!(sh -> sh.p.wf.calibration.selfcal_applied[] && waited(0.5), sh -> grab("selfcal"))
     st!(sh -> grabbed("selfcal"), sh -> begin
         # Prepare › Mask on the dewarped grid
-        HammerheadGUI.hh_set_step("prepare")
-        HammerheadGUI.hh_set_prepare_page("mask")
+        HammerheadGUI.Presenters.hh_set_step("prepare")
+        HammerheadGUI.Presenters.hh_set_prepare_page("mask")
     end)
-    st!(sh -> (w = sh.wf; w.dewarped[] !== nothing && w.prepare.mask[] !== nothing &&
+    st!(sh -> (w = sh.p.wf; w.dewarped[] !== nothing && w.prepare.mask[] !== nothing &&
                       w.prepare.mask[].size == grid_size(w)),
         sh -> begin
         for (x, y) in ((20.0, 10.0), (90.0, 10.0), (90.0, 70.0))
-            canvas_click!(sh.wf, x, y)
+            canvas_click!(sh.p.wf, x, y)
         end
-        canvas_alt_click!(sh.wf)
+        canvas_alt_click!(sh.p.wf)
     end)
     st!(sh -> waited(1), sh -> grab("prepare_mask"))
     st!(sh -> grabbed("prepare_mask"), sh -> begin
-        HammerheadGUI.hh_set_prepare_page("scale")
-        HammerheadGUI.hh_set_scale("dt", "0.001")
-        HammerheadGUI.hh_set_scale("time_unit", "s")
+        HammerheadGUI.Presenters.hh_set_prepare_page("scale")
+        HammerheadGUI.Presenters.hh_set_scale("dt", "0.001")
+        HammerheadGUI.Presenters.hh_set_scale("time_unit", "s")
     end)
     st!(sh -> waited(0.5), sh -> grab("prepare_scale"))
     st!(sh -> grabbed("prepare_scale"), sh -> begin
-        fill_preset!(sh.wf.passes, :low)
-        HammerheadGUI.hh_set_step("passes")
-        HammerheadGUI.hh_test()
+        fill_preset!(sh.p.wf.passes, :low)
+        HammerheadGUI.Presenters.hh_set_step("passes")
+        HammerheadGUI.Presenters.hh_test()
     end)
-    st!(sh -> !sh.wf.test.running[] && sh.wf.test.result[] !== nothing && waited(1), sh -> grab("test"))
-    st!(sh -> grabbed("test"), sh -> (HammerheadGUI.hh_set_step("run"); HammerheadGUI.hh_start_run()))
-    st!(sh -> !sh.wf.run.running[] && sh.wf.explorer[] !== nothing, sh -> begin
-        HammerheadGUI.hh_set_step("results")
-        HammerheadGUI.hh_result_field("w")
+    st!(sh -> !sh.p.wf.test.running[] && sh.p.wf.test.result[] !== nothing && waited(1), sh -> grab("test"))
+    st!(sh -> grabbed("test"), sh -> (HammerheadGUI.Presenters.hh_set_step("run"); HammerheadGUI.Presenters.hh_start_run()))
+    st!(sh -> !sh.p.wf.run.running[] && sh.p.wf.explorer[] !== nothing, sh -> begin
+        HammerheadGUI.Presenters.hh_set_step("results")
+        HammerheadGUI.Presenters.hh_result_field("w")
     end)
     st!(sh -> waited(1), sh -> begin
         sh.host.content === sh.results.fig && push!(seen, :results_canvas)
         grab("results")
     end)
-    st!(sh -> grabbed("results"), sh -> HammerheadGUI.hh_set_camera(2))
+    st!(sh -> grabbed("results"), sh -> HammerheadGUI.Presenters.hh_set_camera(2))
     st!(sh -> waited(0.5), sh -> HammerheadGUI.request_close())
     stage = Ref(1)
     HammerheadGUI._TICK_HOOK[] = function (sh)

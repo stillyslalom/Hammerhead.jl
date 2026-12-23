@@ -1,6 +1,7 @@
 using Test
 using HammerheadGUI
 using HammerheadGUI.Controllers   # workflow controllers (test_planar_workflow.jl)
+using HammerheadGUI.Presenters
 using HammerheadGUI.GLMakie
 using HammerheadGUI.Hammerhead
 using HammerheadGUI.Hammerhead.SyntheticData: generate_synthetic_piv_pair, linear_flow
@@ -1034,6 +1035,8 @@ const r_track = TrackingResult(
         @test pixel_size(st) === nothing
     end
 
+    include("test_viewer.jl")
+    include("test_presenter.jl")
     include("test_planar_workflow.jl")
     include("test_prepare.jl")
     include("test_stereo_workflow.jl")

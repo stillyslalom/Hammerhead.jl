@@ -28,6 +28,10 @@ function display_number(x::Real)
     return length(s) <= 8 ? s : @sprintf("%.6g", x)
 end
 
+# Numbers in labels and text fields: whole numbers plainly, others through
+# `display_number` (an unedited field never writes its rounded text back).
+number_text(x::Real) = isinteger(x) && abs(x) < 1e15 ? string(Int(x)) : display_number(x)
+
 # Parse a positive-number text field entry.
 function _parse_positive(str::AbstractString, what::AbstractString)
     v = tryparse(Float64, strip(str))

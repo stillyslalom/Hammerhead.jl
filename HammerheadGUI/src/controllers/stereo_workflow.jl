@@ -65,6 +65,7 @@ struct StereoWorkflow <: AbstractWorkflow
     test::PairTest
     run::RunState
     step::Observable{Symbol}
+    viewer::Observable{ViewerState}
     preprocessing::Observable{Union{Vector{PreprocessStep},NTuple{2,Vector{PreprocessStep}}}}
     mask::Observable{Union{Nothing,BitMatrix}}
     scale::Observable{Union{Nothing,PhysicalScale}}
@@ -90,7 +91,7 @@ function StereoWorkflow(; files1 = Any[], files2 = Any[], pair_mode::Symbol = :p
     fs2 = FrameSet(; files = files2, pair_mode, spawn, deliver = deliver_ref)
     cal = StereoCalibration(; runner)
     wf = StereoWorkflow(fs1, fs2, Observable(1), cal, PrepareState(; runner), PassesEditor(),
-                        PairTest(), RunState(), Observable(:images),
+                        PairTest(), RunState(), Observable(:images), Observable(ViewerState()),
                         Observable{Union{Vector{PreprocessStep},NTuple{2,Vector{PreprocessStep}}}}(PreprocessStep[]),
                         Observable{Union{Nothing,BitMatrix}}(nothing),
                         Observable{Union{Nothing,PhysicalScale}}(nothing),
@@ -103,6 +104,7 @@ function StereoWorkflow(; files1 = Any[], files2 = Any[], pair_mode::Symbol = :p
     _link_frames!(wf)
     on(_ -> _sync_analysis_size!(wf), cal.dewarpers)
     _connect_settings!(wf)
+    _follow_steps!(wf, cal.page)
     onany((_...) -> _view_changed!(wf), fs1.files, fs1.pair_mode, fs1.pair, fs1.loaded,
           fs2.files, fs2.pair_mode, fs2.pair, fs2.loaded, wf.camera, cal.dewarpers)
     on(_ -> _bump!(wf.prepare), wf.dewarped)          # the Prepare viewer redraws

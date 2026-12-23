@@ -21,12 +21,12 @@ Pages = ["gui_stereo.md"]
 In a stereo session the canvas shows the raw frame on
 Images, the selected calibration plate with its reprojection residuals on
 Calibration, and the shown camera's dewarped frame on the later steps, where
-[`grid_vector_data`](@ref) places stereo vectors on the dewarped grid.
+[`grid_vector_data`](@ref Controllers.grid_vector_data) places stereo vectors on the dewarped grid.
 
 ```@autodocs
 Modules = [HammerheadGUI]
 Order = [:module, :type, :function, :constant, :macro]
-Pages = ["qt/stereo_shell.jl", "stereo_canvas.jl"]
+Pages = ["stereo_canvas.jl"]
 ```
 
 ## Stereo workflow controllers

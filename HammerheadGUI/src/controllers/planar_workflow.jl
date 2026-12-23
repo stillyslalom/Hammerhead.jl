@@ -29,9 +29,9 @@ frames' mask images unioned with `mask` (see [`representative_mask`](@ref)).
 `:ptv` and `:tracking`, whose Passes step — "Particles" on the rail — edits
 `particles` and uses the pass schedule as the PIV predictor; a tracking test
 follows up to [`TRACKING_TEST_FRAMES`](@ref) frames from the representative
-pair, and a tracking run follows every frame in order). On the Passes step
-of a particle mode, `particles.detected` previews the detection on the shown
-frame. `save_settings` and `load_settings!` store and
+pair, and a tracking run follows every frame in order). In a particle mode,
+`particles.detected` previews the detection on the shown frame while the
+viewer's `particles` is on (on the Passes step in the step-by-step window). `save_settings` and `load_settings!` store and
 open it; a results file written by a run also carries it. `deliver` receives
 the observable updates of background jobs (see `start_test!`).
 
@@ -49,6 +49,7 @@ struct PlanarWorkflow <: AbstractWorkflow
     test::PairTest
     run::RunState
     step::Observable{Symbol}
+    viewer::Observable{ViewerState}
     preprocessing::Observable{Vector{PreprocessStep}}
     mask::Observable{Union{Nothing,BitMatrix}}
     roi::Observable{Union{Nothing,ROI}}
@@ -77,7 +78,7 @@ function PlanarWorkflow(; files = Any[], pair_mode::Symbol = :paired, deliver = 
     prepare = PrepareState(; runner = _workflow_runner(spawn, deliver_ref))
     wf = PlanarWorkflow(frames, frame_masks, prepare, PassesEditor(), ParticleSettings(),
                         PairTest(), RunState(),
-                        Observable(:images),
+                        Observable(:images), Observable(ViewerState()),
                         Observable(PreprocessStep[]),
                         Observable{Union{Nothing,BitMatrix}}(nothing),
                         Observable{Union{Nothing,ROI}}(nothing),
@@ -91,8 +92,9 @@ function PlanarWorkflow(; files = Any[], pair_mode::Symbol = :paired, deliver = 
     _sync_analysis_size!(wf)
     _connect_prepare!(wf)
     _connect_results!(wf)
+    _follow_steps!(wf)
     pp = prepare.preview
-    onany((_...) -> _request_detection!(wf), wf.step, wf.passes.mode, wf.particles.ptv, wf.mask,
+    onany((_...) -> _request_detection!(wf), wf.viewer, wf.passes.mode, wf.particles.ptv, wf.mask,
           frames.shown, pp.processed, frame_masks.files, frame_masks.loaded)
     return wf
 end
@@ -184,12 +186,16 @@ end
 
 # ---------------------------------------------------------------- detection preview
 
-# On the Passes step of a particle mode, detect particles on the shown frame
-# of the representative pair, as the batch will (after preprocessing, inside
-# the mask), so the detection settings can be judged on the image.
+# Whether the image viewer previews the detection (a particle mode, with the
+# viewer's `particles` on).
+_previews_detection(wf::PlanarWorkflow) = wf.viewer[].particles && _particle_mode(wf.passes.mode[])
+
+# Detect particles on the shown frame of the representative pair, as the batch
+# will (after preprocessing, inside the mask), so the detection settings can be
+# judged on the image.
 function _request_detection!(wf::PlanarWorkflow)
     ps = wf.particles
-    active = wf.step[] === :passes && _particle_mode(wf.passes.mode[])
+    active = _previews_detection(wf)
     img = active ? _detection_frame(wf) : nothing
     m = active ? representative_mask(wf) : nothing
     key = (img, ps.ptv[], m)

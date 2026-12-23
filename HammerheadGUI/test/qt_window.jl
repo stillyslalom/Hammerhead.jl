@@ -30,7 +30,7 @@ imgA, imgB, _, _ = generate_synthetic_piv_pair(linear_flow(3.0, 2.0, 0.0, 0, 0, 
     grabbed(path) = isfile(path) && filesize(path) > 0 && time() - t_stage[] > 1
     next!() = (stage[] += 1; t_stage[] = time())
     HammerheadGUI._TICK_HOOK[] = function (sh)
-        w = sh.wf
+        w = sh.p.wf
         ps = w.prepare
         time() - t_start > 240 && return HammerheadGUI.request_close()
         s = stage[]
@@ -39,15 +39,15 @@ imgA, imgB, _, _ = generate_synthetic_piv_pair(linear_flow(3.0, 2.0, 0.0, 0, 0, 
             # processed view, and the probe
             set_step!(w, :prepare)
             add_step!(ps.preview, :highpass_filter)
-            HammerheadGUI.hh_add_step("invert_image")             # through the bridge
-            HammerheadGUI.hh_set_step_option(1, "sigma", "2.5")
-            HammerheadGUI.hh_show_processed(true)
+            HammerheadGUI.Presenters.hh_add_step("invert_image")             # through the bridge
+            HammerheadGUI.Presenters.hh_set_step_option(1, "sigma", "2.5")
+            HammerheadGUI.Presenters.hh_show_processed(true)
             canvas_click!(w, 64.0, 64.0)
             next!()
         elseif s == 1 && ps.preview.probe_result[] !== nothing &&
                ps.preview.processed[] !== ps.preview.image[]
             push!(seen, :preview)
-            HammerheadGUI.hh_set_prepare_page("mask")
+            HammerheadGUI.Presenters.hh_set_prepare_page("mask")
             for (x, y) in ((20.0, 10.0), (60.0, 10.0), (60.0, 50.0))
                 canvas_click!(w, x, y)
             end
@@ -60,12 +60,12 @@ imgA, imgB, _, _ = generate_synthetic_piv_pair(linear_flow(3.0, 2.0, 0.0, 0, 0, 
             edit_roi!(w, "9", "120", "5", "124")
             set_prepare_page!(w, :scale)
             canvas_click!(w, 10.0, 20.0); canvas_click!(w, 10.0, 70.0)
-            HammerheadGUI.hh_set_scale("separation", "25")
-            HammerheadGUI.hh_set_scale("dt", "0.001")
+            HammerheadGUI.Presenters.hh_set_scale("separation", "25")
+            HammerheadGUI.Presenters.hh_set_scale("dt", "0.001")
             HammerheadGUI.request_grab(scale_png); next!()
         elseif s == 4 && grabbed(scale_png)
             set_prepare_page!(w, :preprocess)
-            HammerheadGUI.hh_estimate_background(2)
+            HammerheadGUI.Presenters.hh_estimate_background(2)
             next!()
         elseif s == 5 && !ps.background_running[] && time() - t_stage[] > 0.5
             set_step!(w, :passes); test_pair!(w); next!()
@@ -76,17 +76,17 @@ imgA, imgB, _, _ = generate_synthetic_piv_pair(linear_flow(3.0, 2.0, 0.0, 0, 0, 
         elseif s == 8 && time() - t_stage[] > 1
             # Results › Profile through the bridge, clicks as the canvas sends them
             ex = w.explorer[]
-            HammerheadGUI.hh_result_tool("profile")
+            HammerheadGUI.Presenters.hh_result_tool("profile")
             r = current_result(ex)
             ym = (first(r.y) + last(r.y)) / 2
             Controllers.click!(ex, first(r.x) + 5, ym); Controllers.click!(ex, last(r.x) - 5, ym + 10)
             next!()
         elseif s == 9 && w.explorer[].profile_data[] !== nothing && time() - t_stage[] > 1
-            occursin("profile of", sh.shown["toolSummary"]) && push!(seen, :profile)  # bridged
+            occursin("profile of", sh.p.shown["toolSummary"]) && push!(seen, :profile)  # bridged
             HammerheadGUI.request_grab(profile_png); next!()
         elseif s == 10 && grabbed(profile_png)
             ex = w.explorer[]
-            HammerheadGUI.hh_result_tool("circulation")
+            HammerheadGUI.Presenters.hh_result_tool("circulation")
             r = current_result(ex)
             # lower-right part of the field, clear of the masked corner
             x0, x1 = (first(r.x) + last(r.x)) / 2, last(r.x) - 5
@@ -99,7 +99,7 @@ imgA, imgB, _, _ = generate_synthetic_piv_pair(linear_flow(3.0, 2.0, 0.0, 0, 0, 
             push!(seen, ex.tool[])
             HammerheadGUI.request_grab(circulation_png); next!()
         elseif s == 11 && grabbed(circulation_png)
-            HammerheadGUI.hh_result_clear_tool()
+            HammerheadGUI.Presenters.hh_result_clear_tool()
             next!()
         elseif s == 12 && time() - t_stage[] > 0.5
             HammerheadGUI.toggle_popout!(sh.host); next!()
@@ -143,16 +143,16 @@ imgA, imgB, _, _ = generate_synthetic_piv_pair(linear_flow(3.0, 2.0, 0.0, 0, 0, 
     ens_text = String[]
     t_start = time()
     HammerheadGUI._TICK_HOOK[] = function (sh)
-        w = sh.wf
+        w = sh.p.wf
         time() - t_start > 120 && return HammerheadGUI.request_close()
         if ens_stage[] == 0
-            HammerheadGUI.hh_set_mode("ensemble")
-            HammerheadGUI.hh_set_output("")
+            HammerheadGUI.Presenters.hh_set_mode("ensemble")
+            HammerheadGUI.Presenters.hh_set_output("")
             set_step!(w, :run)
-            HammerheadGUI.hh_start_run()
+            HammerheadGUI.Presenters.hh_start_run()
             ens_stage[] = 1
         elseif ens_stage[] == 1 && !w.run.running[]
-            push!(ens_text, sh.shown["runStatus"], sh.shown["resultsLabel"])
+            push!(ens_text, sh.p.shown["runStatus"], sh.p.shown["resultsLabel"])
             ens_stage[] = 2
             HammerheadGUI.request_close()
         end
@@ -175,21 +175,21 @@ imgA, imgB, _, _ = generate_synthetic_piv_pair(linear_flow(3.0, 2.0, 0.0, 0, 0, 
     ptv_text = String[]
     t_start = time()
     HammerheadGUI._TICK_HOOK[] = function (sh)
-        w = sh.wf
+        w = sh.p.wf
         time() - t_start > 120 && return HammerheadGUI.request_close()
         s = ptv_stage[]
         if s == 0
-            HammerheadGUI.hh_set_mode("ptv")
-            HammerheadGUI.hh_particle_option("search_radius", "4")
+            HammerheadGUI.Presenters.hh_set_mode("ptv")
+            HammerheadGUI.Presenters.hh_particle_option("search_radius", "4")
             set_step!(w, :passes)
             ptv_stage[] = 1; t_stage[] = time()
         elseif s == 1 && w.particles.detected[] !== nothing && time() - t_stage[] > 1
-            push!(ptv_text, sh.step_rows[3].label, sh.shown["ptvSearchRadius"])
+            push!(ptv_text, sh.p.rows[:stepModel][3].label, sh.p.shown["ptvSearchRadius"])
             HammerheadGUI.request_grab(particles_png); ptv_stage[] = 2; t_stage[] = time()
         elseif s == 2 && grabbed(particles_png)
-            HammerheadGUI.hh_test(); ptv_stage[] = 3; t_stage[] = time()
+            HammerheadGUI.Presenters.hh_test(); ptv_stage[] = 3; t_stage[] = time()
         elseif s == 3 && !w.test.running[] && w.test.result[] !== nothing && time() - t_stage[] > 1
-            push!(ptv_text, first(split(sh.shown["testLines"], '\n')))
+            push!(ptv_text, first(split(sh.p.shown["testLines"], '\n')))
             HammerheadGUI.request_grab(ptv_test_png); ptv_stage[] = 4; t_stage[] = time()
         elseif s == 4 && grabbed(ptv_test_png)
             ptv_stage[] = 5
@@ -220,23 +220,23 @@ imgA, imgB, _, _ = generate_synthetic_piv_pair(linear_flow(3.0, 2.0, 0.0, 0, 0, 
         time() - t_start > 120 && return HammerheadGUI.request_close()
         s = sw_stage[]
         if s == 0
-            set_step!(sh.wf, :images)
-            HammerheadGUI.hh_set_modality("stereo")
-            push!(sw, sh.shown["switchQuestion"])
-            HammerheadGUI.hh_cancel_switch()
-            push!(sw, sh.wf)
-            HammerheadGUI.hh_set_modality("stereo")
-            HammerheadGUI.hh_confirm_switch()
+            set_step!(sh.p.wf, :images)
+            HammerheadGUI.Presenters.hh_set_modality("stereo")
+            push!(sw, sh.p.shown["switchQuestion"])
+            HammerheadGUI.Presenters.hh_cancel_switch()
+            push!(sw, sh.p.wf)
+            HammerheadGUI.Presenters.hh_set_modality("stereo")
+            HammerheadGUI.Presenters.hh_confirm_switch()
             sw_stage[] = 1; t_stage[] = time()
         elseif s == 1 && time() - t_stage[] > 1
-            push!(sw, sh.wf, sh.shown["modality"], [r.key for r in sh.step_rows], sh.shown["title"])
+            push!(sw, sh.p.wf, sh.p.shown["modality"], [r.key for r in sh.p.rows[:stepModel]], sh.p.shown["title"])
             HammerheadGUI.request_grab(stereo_png); sw_stage[] = 2
         elseif s == 2 && grabbed(stereo_png)
-            HammerheadGUI.hh_set_modality("planar")    # nothing to lose: no question
-            push!(sw, sh.shown["switchQuestion"])
+            HammerheadGUI.Presenters.hh_set_modality("planar")    # nothing to lose: no question
+            push!(sw, sh.p.shown["switchQuestion"])
             sw_stage[] = 3; t_stage[] = time()
         elseif s == 3 && time() - t_stage[] > 0.5
-            push!(sw, length(HammerheadGUI._SHELL[].step_rows))
+            push!(sw, length(HammerheadGUI._SHELL[].p.rows[:stepModel]))
             sw_stage[] = 4
             HammerheadGUI.request_close()
         end
