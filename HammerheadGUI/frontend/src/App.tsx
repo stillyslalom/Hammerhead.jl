@@ -1,5 +1,5 @@
 import type { DockviewApi } from "dockview-react";
-import { useEffect, useMemo, useState } from "react";
+import { Component, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
 import logo from "./assets/hammerhead.svg";
 import { browserHost, desktopHost, HostContext, inDesktopWindow, suppressPageMenu, tauriApi, useHost, type Host } from "./host";
@@ -42,6 +42,26 @@ function useSwitchQuestion(): void {
   }, [question, overlays, session]);
 }
 
+/** Shows a failure of the page, which would otherwise leave the window blank. The session goes on in the server. */
+class ErrorPage extends Component<{ children: ReactNode }, { error: string | null }> {
+  state = { error: null as string | null };
+  static getDerivedStateFromError(error: unknown) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+  render() {
+    if (this.state.error === null) return this.props.children;
+    return (
+      <div className="notice">
+        <p>The page stopped on an error: {this.state.error}.</p>
+        <p>The session is not affected.</p>
+        <button type="button" className="primary" onClick={() => window.location.reload()}>
+          Load the page again
+        </button>
+      </div>
+    );
+  }
+}
+
 /** The newest status line. A click opens the Messages panel, which lists the earlier ones. */
 function StatusBar({ onOpen }: { onOpen: () => void }) {
   const status = useProperty("status") ?? "";
@@ -78,7 +98,8 @@ function Workspace() {
         {connection === "closed" && <div className="banner">The session ended{reason === "" ? "." : `: ${reason}.`}</div>}
         <TopBar resetLayout={() => setResets((n) => n + 1)} />
         <main className="dock">
-          <Shell onDock={setDock} resets={resets} />
+          {/* A reset builds a new dock: dockview cannot remove its edge panes in place. */}
+          <Shell key={resets} onDock={setDock} fresh={resets > 0} />
         </main>
         <Scrubber />
         <StatusBar onOpen={() => panes.showPanel("messages")} />
@@ -110,7 +131,9 @@ function Hosted({ host }: { host: Host }) {
       <SessionContext.Provider value={session}>
         <MessageProvider>
           <OverlayProvider>
-            <Workspace />
+            <ErrorPage>
+              <Workspace />
+            </ErrorPage>
           </OverlayProvider>
         </MessageProvider>
       </SessionContext.Provider>

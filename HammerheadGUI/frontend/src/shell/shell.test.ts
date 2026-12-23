@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { rangeOf } from "./FileDialog";
 import { SAVE_SETTINGS, extensionOf, joinPath, matches, sizeText, withExtension } from "./files";
-import { paneShortcut, recordingKey, type KeyStroke } from "./layout";
+import { completeLayout, paneShortcut, PANELS, recordingKey, type KeyStroke } from "./layout";
 import { runText, testText } from "./TopBar";
 
 const key = (name: string, held: Partial<KeyStroke> = {}): KeyStroke => ({ key: name, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...held });
@@ -53,5 +53,16 @@ describe("the commands' texts", () => {
   it("name what they process", () => {
     expect([testText("sequence", 3), testText("tracking", 2), testText("ensemble", 1)]).toEqual(["Test pair 3", "Test tracking from pair 2", "Test ensemble"]);
     expect([runText("sequence", 1, 2), runText("ensemble", 6, 12), runText("tracking", 6, 12)]).toEqual(["Run 1 pair", "Run ensemble of 6 pairs", "Track through 12 frames"]);
+  });
+});
+
+describe("a saved layout", () => {
+  it("fits only with every panel of this version", () => {
+    const panels = Object.fromEntries(PANELS.map(({ id }) => [id, {}]));
+    expect(completeLayout(JSON.stringify({ panels }))).toBe(true);
+    const { reading: _, ...earlier } = panels;
+    expect(completeLayout(JSON.stringify({ panels: { ...earlier, profile: {} } }))).toBe(false);
+    expect(completeLayout("{}")).toBe(false);
+    expect(completeLayout("not JSON")).toBe(false);
   });
 });

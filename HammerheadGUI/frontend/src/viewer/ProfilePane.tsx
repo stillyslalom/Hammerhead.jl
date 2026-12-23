@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { EMPTY_VALUE } from "../protocol";
 import { floats, text } from "../session/layers";
-import { useLayer } from "../session/session";
+import { useApp, useLayer } from "../session/session";
 import { ticks, tickText } from "./view2d";
 
 /** The SVG path of a profile, with a gap wherever a sample holds no measurement. */
@@ -16,8 +16,25 @@ export function profilePath(s: ArrayLike<number>, values: ArrayLike<number>, x: 
   return path;
 }
 
+const HINTS: Record<string, string> = {
+  inspect: "Click a vector in the results viewer to read its values.",
+  circulation: "Click the vertices of a contour in the results viewer, and right-click to close it.",
+};
+
+/** What the results viewer's tool reads: a vector's values, a profile, or the circulation. */
+export function ReadingPane() {
+  const app = useApp();
+  if (app.resultTool === "profile") return <ProfileChart />;
+  const text = app.resultTool === "circulation" ? app.toolSummary : app.selectionText;
+  return (
+    <div className="inspector output">
+      {text !== "" ? <p className="output-lines">{text}</p> : <p className="note muted">{HINTS[app.resultTool] ?? ""}</p>}
+    </div>
+  );
+}
+
 /** The shown field along the line of the Profile tool. */
-export function ProfilePane() {
+function ProfileChart() {
   const layer = useLayer("profile");
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -35,7 +52,7 @@ export function ProfilePane() {
   if (held.length === 0) {
     return (
       <div className="chart" ref={box}>
-        <p className="note muted">Choose the Profile tool above the results and click two points to plot the shown field along that line.</p>
+        <p className="note muted">Click two points in the results viewer to plot the shown field along that line.</p>
       </div>
     );
   }

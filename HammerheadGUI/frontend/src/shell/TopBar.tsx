@@ -128,7 +128,7 @@ function useMenus(resetLayout: () => void): (menu: (typeof MENUS)[number]) => re
       { text: "Settings", run: showInspector },
       { text: "Pair test", run: () => showPanel("test") },
       { text: "Run", run: () => showPanel("run") },
-      { text: "Profile", run: () => showPanel("profile") },
+      { text: "Reading", run: () => showPanel("reading") },
       { text: "Messages", run: () => showPanel("messages") },
       null,
       { text: "Show the whole picture", shortcut: "F", run: () => session.call("hh_reset_view") },

@@ -16,7 +16,7 @@ export const PANELS = [
   { id: "inspector", title: "Settings", place: "right" },
   { id: "test", title: "Pair test", place: "bottom" },
   { id: "run", title: "Run", place: "bottom" },
-  { id: "profile", title: "Profile", place: "bottom" },
+  { id: "reading", title: "Reading", place: "bottom" },
   { id: "messages", title: "Messages", place: "bottom" },
 ] as const;
 
@@ -104,26 +104,28 @@ export function placeHeader(api: DockviewApi, pane: Pane): void {
   if (group.getHeaderPosition() !== position) group.setHeaderPosition(position);
 }
 
-/**
- * Restore a saved layout. Returns `false`, with the dock left empty, when the text is not a
- * layout of this version, which has every panel of `PANELS`.
- */
+/** Whether `text` is a saved layout with every panel of `PANELS`. A layout of an earlier version may lack one. */
+export function completeLayout(text: string): boolean {
+  try {
+    const { panels } = JSON.parse(text) as { panels?: Record<string, unknown> };
+    return panels !== undefined && PANELS.every(({ id }) => id in panels);
+  } catch {
+    return false;
+  }
+}
+
+/** Restore a saved layout. Returns `false`, with the dock left empty, when there is none that fits. */
 export function restoreLayout(api: DockviewApi, text: string | null): boolean {
-  if (text === null) return false;
+  if (text === null || !completeLayout(text)) return false;
   try {
     api.fromJSON(JSON.parse(text));
-    if (PANELS.every(({ id }) => api.getPanel(id) !== undefined) && PANES.every((pane) => api.getEdgeGroup(pane) !== undefined)) return true;
+    if (PANES.every((pane) => api.getEdgeGroup(pane) !== undefined)) return true;
   } catch {
     // An unreadable layout is discarded like an incomplete one.
   }
-  clearLayout(api);
-  return false;
-}
-
-/** Close every panel and remove the edge groups. */
-export function clearLayout(api: DockviewApi): void {
   api.clear();
   for (const pane of PANES) if (api.getEdgeGroup(pane) !== undefined) api.removeEdgeGroup(pane);
+  return false;
 }
 
 export function togglePane(api: DockviewApi, pane: Pane): void {
