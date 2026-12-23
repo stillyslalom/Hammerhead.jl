@@ -118,12 +118,10 @@ container with software rendering and Chromium, the 29-megapixel pair appeared i
 
 First use, measured in the same container with the compiled package: the server listens
 0.2 s after the package has loaded (12 to 16 s, mostly Qt and GLMakie), and the first
-picture appears 0.4 s after its files are chosen. The first pair test compiles for 2 to
-3 s, and the page shows *testing…* only after about 2 s of that. Later tests answer
-within 0.1 s. The window's precompile workload cannot remove this: Julia
-saves a dependency's compiled method only if it is reachable from the package that
-precompiles, and `run_piv` reaches `piv_pass` by dynamic dispatch. A precompile
-workload in Hammerhead itself would remove it (ROADMAP.md, section 3).
+picture appears 0.4 to 0.5 s after its files are chosen. The first pair test compiles for
+0.7 to 0.8 s, down from 2 to 3 s before Hammerhead had a precompile workload; its result
+is on the page about 2 s after the click, and *testing…* about 1.2 s after it. Later
+tests take 0.5 s from click to result.
 
 **3. Settings and results**
 

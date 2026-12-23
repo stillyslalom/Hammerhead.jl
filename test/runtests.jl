@@ -725,5 +725,6 @@ include("test_scaling.jl")
 include("test_derived_validity.jl")
 include("test_polish_analysis.jl")
 include("test_reference.jl")
+include("test_precompile.jl")
 
 end # top-level testset

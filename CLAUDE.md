@@ -287,6 +287,14 @@ Diátaxis layout under `docs/src/`: `tutorials/` (generated — do not edit),
   only; saveable preprocessing is a list of `PreprocessStep`s, or for stereo
   a 2-tuple of lists (per camera; `recipe_preprocess` then returns `(f1, f2)`,
   which the stereo drivers and `self_calibrate` accept as `preprocess`).
+- `precompile.jl` — the PrecompileTools workload: small TIFF files through
+  `load_image`, `run_piv` (medium and high presets, with and without a mask),
+  `apply_recipe`, the ensemble, and `run_ptv`, for Float64 images. It takes about
+  80 s of the package's compile time, so weigh an addition against the first run
+  that it saves. HammerheadGUI's workload runs the same analyses, but it did not
+  keep the compiled `piv_pass` for the default settings, so keep them covered here.
+  A failure only warns at installation;
+  `test_precompile.jl` runs the workload and fails on it.
 - `ext/HammerheadMakieExt.jl` — `plot_vector_field[!]` (weakdep Makie; grid
   methods take `stride`, auto `lengthscale = :auto`, and
   `show_replaced`/`replaced_color`; scale via the core `arrow_lengthscale`
