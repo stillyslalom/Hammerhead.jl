@@ -156,10 +156,6 @@ cut-over release. The Qt probes and workarounds are in the archived
 
 ## 3. Performance and GPU
 
-- [ ] Decide on a precompile workload for the core. The first `run_piv` of a session compiles
-  for about 16 s (800×1024 px, medium preset, Julia 1.12, 4-core container), and the
-  window's first pair test for 2 to 3 s. It needs PrecompileTools as a core dependency,
-  which many of the core's dependencies already load.
 - [ ] Port AMDGPU's aggregate workspace batch budgeting (fair sharing, LRU
   eviction, no-workspace cleanup) to CUDA. See
   [bench/BATCH_HANDOFF.md](bench/BATCH_HANDOFF.md); verify stable VRAM across

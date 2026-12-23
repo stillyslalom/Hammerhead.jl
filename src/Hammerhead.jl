@@ -9,9 +9,11 @@ using Statistics: median, median!, std, quantile, quantile!
 using StaticArrays
 using CoordinateTransformations: AffineMap
 import FileIO
-using ImageCore: Colorant, Gray
+using ImageCore: Colorant, Gray, N0f8, N0f16
 using ImageFiltering: imfilter, KernelFactors
 using JLD2: jldopen
+using PrecompileTools: @compile_workload, @setup_workload
+import Random
 import TOML
 using ProgressMeter: Progress, next!
 
@@ -158,5 +160,7 @@ function plot_vector_field! end
 const _MAKIE_HINT = "plot_vector_field requires Makie: load a backend first, e.g. `using GLMakie` or `using CairoMakie`."
 plot_vector_field(args...; kwargs...) = error(_MAKIE_HINT)
 plot_vector_field!(args...; kwargs...) = error(_MAKIE_HINT)
+
+include("precompile.jl")
 
 end # module Hammerhead

@@ -8,6 +8,17 @@
   compiles kernels through POCL, so `backend = :ka` now passes masks to its
   kernels as dense `Array{Bool}` (a `BitMatrix` mask is copied to one before
   launch).
+- The common planar analyses are compiled when the package is installed. The first
+  `run_piv` of a session took about 16 s and now takes about 0.5 s (800×1024 px, medium
+  preset, Julia 1.12, 4-core container). Installing the package compiles for about
+  90 s instead of 10 s, and loading it takes about 1 s longer. PrecompileTools is a new
+  dependency. To skip this step, add Preferences to the environment and run this
+  before Hammerhead is loaded:
+
+  ```julia
+  using Preferences
+  set_preferences!(Base.UUID("5ded7e7b-b945-48ee-9a66-c5dce433a0a7"), "precompile_workload" => false)
+  ```
 
 ### GUI
 
