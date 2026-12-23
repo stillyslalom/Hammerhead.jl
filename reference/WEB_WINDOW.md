@@ -135,32 +135,61 @@ already bundles.
 
 A trial build tested this route. It compiled the core and the controllers with
 `create_app` (Julia 1.12.4, PackageCompiler 2.4.7, Linux). The application's
-`bin/julia` then installed each GPU package into an empty user folder. These results
-are from the build machine, with its Julia and package folders still on the disk:
+`bin/julia` then installed each GPU package into an empty user folder, with the
+build machine's Julia and package folders hidden:
 
 | Step | AMDGPU 2.13.1 | CUDA 6.6.0, after AMDGPU |
 |---|---|---|
-| Add the package | 111 s, most of it cloning the registry | 30 s |
-| Precompile against the application's system image | 121 s, 23 modules | 116 s, 29 modules |
-| First `use_gpu!` | 21.6 s | 14.1 s |
-| Later `use_gpu!` | 2.1 s | not measured |
+| Add the package, with a registry already present | 21 s | 27 s |
+| Precompile against the application's system image | 108 s | 114 s |
+| First `use_gpu!` | 21.9 s | 17.2 s |
 | `HammerheadAMDGPUExt` or `HammerheadCUDAExt` active | yes | yes |
+
+In an earlier run, cloning the registry from GitHub added about 90 s, and a later
+start loaded AMDGPU in 2.1 s. The two packages and their downloads took about 0.9 GB
+on disk, and the registry clone took another 1 GB. The application still started and
+loaded either package after its folder was moved.
 
 `use_gpu!` needed no change. The container has no GPU, so it reported that the package
 found no working GPU, which is the correct answer there. A computation on a device
 from an installed application has not been tried.
 
-With those folders hidden, as on a user's machine, AMDGPU was added but did not
-compile, and the extension did not load. The first item below is the cause.
-
 The trial also showed what the build must provide:
 
 - **Relocated package paths.** The system image records where each package's source
-  was on the build machine, and `pkgversion` reads the `Project.toml` there. Without
-  that file it returns `nothing`, which breaks StringManipulation, a dependency of
-  AMDGPU. The proposed remedy is to record the paths under the standard library
-  prefix, which Julia replaces at run time, and to ship the `Project.toml` files. A
-  trial build with this change is not finished.
+  was on the build machine, and `pkgversion` reads the `Project.toml` there. In the
+  first trial that file was missing, `pkgversion` returned `nothing`, and AMDGPU did
+  not compile. The remedy is a script that `create_app` runs while it writes the
+  image (its `script` keyword). It records every path under the standard library
+  prefix, which Julia replaces at run time, and collects the `Project.toml` files to
+  ship with the application:
+
+  ```julia
+  let build = normpath(Sys.BUILD_STDLIB_PATH), std = normpath(Sys.STDLIB)
+      for o in values(Base.pkgorigins)
+          o.path === nothing && continue
+          path = normpath(Base.fixup_stdlib_path(o.path))
+          root = dirname(path)
+          while !isfile(joinpath(root, "Project.toml")) && dirname(root) != root
+              root = dirname(root)
+          end
+          isfile(joinpath(root, "Project.toml")) || continue
+          if startswith(path, std)
+              o.path = joinpath(build, relpath(path, std))
+          else
+              key = joinpath(".packages", basename(dirname(root)) * "-" * basename(root))
+              mkpath(joinpath(ENV["HH_STAGE"], key))
+              cp(joinpath(root, "Project.toml"),
+                 joinpath(ENV["HH_STAGE"], key, "Project.toml"); force = true)
+              o.path = joinpath(build, key, relpath(path, root))
+          end
+      end
+  end
+  ```
+
+  The build then copies the collected `.packages` folder into the application's
+  `share/julia/stdlib/v1.12`. `Base.pkgorigins` and `Base.fixup_stdlib_path` are
+  internal to Julia, so each new Julia version needs the check in the first work item.
 - **Versions resolved together.** An application resolved without the GPU packages
   selected KernelInterface 0.5.0, which both AMDGPU and CUDA reject, so neither could be
   added. Resolving Hammerhead, CUDA, and AMDGPU together moves two packages
@@ -175,17 +204,19 @@ The trial also showed what the build must provide:
   version in the system image. The trial used a local copy. A release build uses the
   registered version, which Pkg downloads.
 - **MKL.** The application downloaded MKL and its OpenMP runtime (about 725 MB)
-  into its folder on first launch, although FFTW does not use it by default. The
-  build must prevent this, since an installed folder may be read-only.
-- **Memory.** Compiling the system image used 11.4 GB at `-O1` with one image thread,
+  on first launch, into its folder or the user's package folder, although FFTW does
+  not use it by default. The build must prevent this download.
+- **Memory.** The process that compiles the system image reached at least 8.3 GB at `-O1` with one image thread,
   and ran out of memory on a 16 GB machine at the default optimization level with
   other work running. The application was 1.6 GB before any GPU package. Of that,
   the POCL library of KernelAbstractions 0.10 takes 310 MB.
 
 The work items follow from this:
 
-- [ ] Joint resolution and the shipped manifest in the release build, with a check
-  that both GPU packages can still be added.
+- [ ] Joint resolution, relocated paths, and the shipped manifest in the release build,
+  with a check that both GPU packages can still be added and loaded. The check must
+  hide the build machine's Julia and package folders, since the first trial passed
+  only because they were present.
 - [ ] `install_gpu_support(package)` in the controllers: runs the bundled Julia as a
   separate process, reports progress, can be canceled, and leaves the previous
   environment in place until the new one loads.
