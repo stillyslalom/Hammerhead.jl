@@ -181,7 +181,9 @@ end
 # view. A 0×0 dummy stands in when there is no mask.
 _ka_mask_arg(::Nothing, img) = similar(img, Bool, 0, 0)
 _ka_mask_arg(mask::Array{Bool}, img) = mask
-_ka_mask_arg(mask::AbstractMatrix{Bool}, img) = convert(Array{Bool}, mask)
+# Not `convert(Array{Bool}, mask)`: TiffImages adds a `convert` method that discards the
+# precompiled code of `piv_pass` and all its callers when it is loaded.
+_ka_mask_arg(mask::AbstractMatrix{Bool}, img) = copyto!(Matrix{Bool}(undef, size(mask)), mask)
 
 # Gather each window into the (padded) complex batch, mean-subtracted and
 # apodized — the elementwise half of `load_windows!`. One work-item per window
