@@ -43,6 +43,9 @@ julia --project=HammerheadGUI -e 'using Pkg; Pkg.test()'  # GUI tests (needs a G
 # opt-in Qt window test (own process, needs a display): set HAMMERHEADGUI_QT_TESTS=true
 #   without a display: xvfb-run with QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=1 QSG_RHI_BACKEND=opengl
 #   (QT_QPA_PLATFORM=offscreen passes too, but has no GL: the canvases stay black)
+cd HammerheadGUI/frontend && npm ci && npm run build && npm test   # web window: types, bundle, unit tests
+#   npm run test:server (client against a real server), npm run dev (page + server), npm run window (Tauri, needs Rust),
+#   npm run unused (presenter names without a consumer), npm run bench -- <folder> (frames for the frame-rate gate)
 julia --project=docs -t 4 docs/gui_screenshots.jl    # local only: regenerate docs/src/assets/gui_window/*.png, then look at them
 ```
 
@@ -497,6 +500,26 @@ children are the page stack); `HammerheadWindow.qml` lists every step's page
 else the dewarped frame in dewarped px with the out-of-view union shaded;
 stereo vectors are mapped to grid coords via `grid_vector_data`. The results
 canvas flips `yreversed` off for `StereoPIVResult`s (world axes, +Y up).
+
+**Web window (`src/server/`, `frontend/`):** `serve_session(wf)` (submodule `Sessions`) is
+a second consumer of the presenter: state and commands over a WebSocket, viewer layers
+and picture tiles as binary buffers over HTTP, on 127.0.0.1 with a token. A command's
+changes are sent before its reply. `Controllers.ViewerLayers`
+(`controllers/viewer_layers.jl`) holds what both viewers draw as plain data with a
+revision per layer: scene content, colors, labels, and picking go there, and the page
+only draws them. After a change to the presenter's properties, rows, or commands run
+`HammerheadGUI.Sessions.write_typescript_protocol()`, which regenerates
+`frontend/src/protocol.ts` (`test_server.jl` fails on a stale file), and give a new name
+a consumer (`npm run unused`; names that only QML uses are listed in that script).
+Everything that a server request can reach first should be in `server/workload.jl`, the
+precompile workload; it opens no socket and starts no worker. In the page
+(`frontend/src/`): `session/` is the client and the store, `viewer/` the WebGL viewers
+(`plane.ts` gestures and axes, `renderer.ts` Three.js), `shell/` the panes, menus, and
+scrubber, `inspector/` one page per outline entry, `host.ts` what differs between the
+browser and the Tauri window (`src-tauri/`, which starts `hammerhead serve`). A click is
+always sent to Julia, which decides whether a tool uses it. The settings page shown and
+what the viewers show are independent (`free_viewer!`), unlike in the Qt window.
+WebKit and Chromium differ in layout: check a change of the pane styles in both.
 
 Gestures are controller functions: canvases register one Makie interaction
 that turns left/right clicks into `canvas_click!(wf, x, y)` /

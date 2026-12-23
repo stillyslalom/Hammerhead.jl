@@ -143,10 +143,11 @@ cut-over release. The Qt probes and workarounds are in the archived
 
 - [x] Phase 1: viewer state separate from the open step, and a presenter without a
   window toolkit; the Qt window is one consumer of it.
-- [ ] Phase 2: session server, image viewer, and docked shell. **Gate:** frame rate
-  and a 29-megapixel pair in the Tauri window on Windows.
-- [ ] Phase 3: settings pages, results, and plots.
-- [ ] Phase 4: stereo.
+- [x] Phase 2: session server, image viewer, docked shell, and Tauri window.
+- [ ] **Gate:** frame rate and a 29-megapixel pair in the Tauri window on Windows.
+  `reference/WEB_WINDOW.md` lists the steps.
+- [x] Phase 3: settings pages, results, and plots.
+- [ ] Phase 4: stereo. The window's pages are done; review pages for script use remain.
 - [ ] Phase 5: remove Qt and GLMakie from HammerheadGUI.
 - [ ] Phase 6: installers for Windows and macOS that can add a GPU package after
   installation.

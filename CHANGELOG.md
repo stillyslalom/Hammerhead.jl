@@ -25,9 +25,16 @@
 - Frames chosen in a file dialog are listed in numeric order: `f9.tif` comes before
   `f10.tif`. They were sorted as text, which mispaired recordings whose frame
   numbers have no leading zeros.
-- A session server holds a workflow for local clients (`serve_session`), as the
-  first part of the web window that will replace the Qt window. It needs HTTP.jl
-  and JSON.jl.
+- A web window that will replace the Qt window is available from a development
+  checkout after `npm run build` in `HammerheadGUI/frontend`. `browser_window(wf)` or
+  the `hammerhead` command opens it in the browser, and `npm run window` opens it as a
+  desktop window. It covers planar, particle, and stereo recordings, with the
+  session at the left, dockable image and results viewers, and the settings at the
+  right. The Qt window (`hammerhead()`) is unchanged and remains the supported one.
+- A session server holds a workflow for local clients (`serve_session`). It needs
+  HTTP.jl and JSON.jl.
+- A pair test's vectors are drawn only over the frames that they were measured on.
+  They stayed on the picture after another pair was selected.
 
 ## Hammerhead 0.2.1 and HammerheadGUI 0.3.0 (2026-10-04)
 
