@@ -40,6 +40,19 @@ const _WORKLOAD_COMMANDS = (
     wf -> test_pair!(wf; spawn = false), wf -> start_run!(wf; spawn = false),
     ("hh_set_viewer", "pane", "results"), ("readout", "results", 32, 32))
 
+# A session on 16-bit TIFF files, as cameras write them, after a load of 8-bit files.
+function _planar_workload()
+    mktempdir() do dir
+        save(k, T) = (path = joinpath(dir, "$T$k.tif"); FileIO.save(path, Gray.(rand(T, 64, 64))); path)
+        load_image(save(1, N0f8))
+        wf = PlanarWorkflow()
+        fill_preset!(wf.passes, :low)
+        files = join((save(k, N0f16) for k in 1:4), "\n")
+        _session_workload(wf, (("hh_add_files", files), _WORKLOAD_COMMANDS...))
+        return wf
+    end
+end
+
 precompile(serve_session, (PlanarWorkflow,))
 precompile(serve_session, (StereoWorkflow,))
 precompile(_tick_loop, (SessionServer, Float64))

@@ -139,7 +139,9 @@ using .Presenters
 module Sessions
 
 using Hammerhead
+using FileIO: FileIO
 using HTTP: HTTP
+using ImageCore: Gray, N0f8, N0f16
 using JSON: JSON
 using Random: Random
 using Sockets: Sockets
@@ -301,10 +303,7 @@ include_dependency(joinpath(@__DIR__, "qt", "precompile_statements.jl"))
         end
 
         # The session server's messages and layers, for a planar and an empty stereo session.
-        images = Any[rand(Float32, 64, 64) for _ in 1:4]
-        web = PlanarWorkflow(files = images)
-        fill_preset!(web.passes, :low)
-        Sessions._session_workload(web, Sessions._WORKLOAD_COMMANDS)
+        Sessions._planar_workload()
         Sessions._session_workload(StereoWorkflow(), (("hh_set_step", "calibration"),))
 
         # First render of a Qt canvas (needs a GL context, so traced instead).
