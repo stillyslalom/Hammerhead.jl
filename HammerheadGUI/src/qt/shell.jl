@@ -1094,6 +1094,9 @@ function _run_window(setup, wf::AbstractWorkflow, qml::AbstractString, make_shel
     try
         setup()
         _qt_init!()
+        # GLMakie refuses to draw in any GL context until GLFW is initialized, and
+        # GLFW 4 no longer does that when it loads. This creates no GLFW context.
+        GLMakie.GLFW.Init()
         _QT_OPENED[] = true
         _warm_glyph_atlas!()
         sh = make_shell(wf, queue)
