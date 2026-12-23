@@ -42,6 +42,10 @@
   desktop window. It covers planar, particle, and stereo recordings, with the
   session at the left, dockable image and results viewers, and the settings at the
   right. The Qt window (`hammerhead()`) is unchanged and remains the supported one.
+- `browser_review` opens a script's calibration fit, self-calibration report, or
+  results in the web window's viewers, while the REPL stays free. Unlike
+  `calibration_review`, `selfcal_review`, and `result_explorer`, it opens no GLMakie
+  window, so it can share a Julia session with `hammerhead()`.
 - A session server holds a workflow for local clients (`serve_session`). It needs
   HTTP.jl and JSON.jl.
 - A pair test's vectors are drawn only over the frames that they were measured on.

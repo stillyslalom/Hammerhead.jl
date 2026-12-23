@@ -18,18 +18,19 @@ export function Scrubber() {
     setSent(true);
     void session.client.call("hh_select_pair", moving).finally(() => setSent(false));
   }, [moving, sent, app.pairIndex, session]);
-  const { pairIndex, pairCount } = app;
+  const { pairIndex, pairCount, review } = app;
+  const noun = review === "selfcal" ? "Pass" : results ? "Result" : "Pair";
   const shown = moving ?? pairIndex;
   const go = (index: number) => setMoving(Math.min(Math.max(index, 1), Math.max(pairCount, 1)));
   return (
     <div className="scrubber">
-      <strong>{results ? "Result" : "Pair"}</strong>
+      <strong>{noun}</strong>
       <button type="button" title="Previous (←)" disabled={pairCount < 1 || shown <= 1} onClick={() => go(shown - 1)}>
         ‹
       </button>
       <input
         type="range"
-        aria-label={results ? "Result" : "Pair"}
+        aria-label={noun}
         min={1}
         max={Math.max(2, pairCount)}
         value={Math.min(shown, Math.max(2, pairCount))}
@@ -40,13 +41,15 @@ export function Scrubber() {
         ›
       </button>
       <span className="scrubber-count">{pairCount > 0 ? `${shown} of ${pairCount}` : results ? "no results" : "no pairs"}</span>
-      <span className="segmented" role="radiogroup" aria-label="Frame">
-        {(["a", "b"] as const).map((frame) => (
-          <button key={frame} type="button" role="radio" aria-checked={app.shown === frame} className={app.shown === frame ? "pressed" : undefined} title={frame === "a" ? "A or Shift+←" : "B or Shift+→"} onClick={() => session.call("hh_show_frame", frame)}>
-            Frame {frame.toUpperCase()}
-          </button>
-        ))}
-      </span>
+      {review === "" && (
+        <span className="segmented" role="radiogroup" aria-label="Frame">
+          {(["a", "b"] as const).map((frame) => (
+            <button key={frame} type="button" role="radio" aria-checked={app.shown === frame} className={app.shown === frame ? "pressed" : undefined} title={frame === "a" ? "A or Shift+←" : "B or Shift+→"} onClick={() => session.call("hh_show_frame", frame)}>
+              Frame {frame.toUpperCase()}
+            </button>
+          ))}
+        </span>
+      )}
       {stereo && (
         <span className="segmented" role="radiogroup" aria-label="Camera">
           {[1, 2].map((camera) => (
@@ -56,7 +59,7 @@ export function Scrubber() {
           ))}
         </span>
       )}
-      <span className="scrubber-summary">{app.framesSummary}</span>
+      {review === "" && <span className="scrubber-summary">{app.framesSummary}</span>}
     </div>
   );
 }

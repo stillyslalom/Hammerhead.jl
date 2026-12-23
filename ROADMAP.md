@@ -147,7 +147,7 @@ cut-over release. The Qt probes and workarounds are in the archived
 - [ ] **Gate:** frame rate and a 29-megapixel pair in the Tauri window on Windows.
   `reference/WEB_WINDOW.md` lists the steps.
 - [x] Phase 3: settings pages, results, and plots.
-- [ ] Phase 4: stereo. The window's pages are done; review pages for script use remain.
+- [x] Phase 4: stereo, and review pages for script use (`browser_review`).
 - [ ] Phase 5: remove Qt and GLMakie from HammerheadGUI.
 - [ ] Phase 6: installers for Windows and macOS that can add a GPU package after
   installation.

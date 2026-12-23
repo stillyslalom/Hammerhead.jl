@@ -1257,3 +1257,41 @@ progress {
   background-size: 9px;
   background-repeat: no-repeat;
 }
+
+/* a review that a script opened: one viewer and its settings, without movable panes */
+
+.review-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 365px;
+}
+
+.review-viewer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.review-viewer > .viewer {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.review-chart {
+  flex: 0 0 200px;
+  border-top: 1px solid var(--border);
+}
+
+.review-plates td:first-child {
+  white-space: nowrap;
+}
+
+.plate-table.review-plates td:last-child {
+  width: 80%;
+}
+
+.review-settings {
+  min-height: 0;
+  border-left: 1px solid var(--border);
+  background: var(--panel);
+}

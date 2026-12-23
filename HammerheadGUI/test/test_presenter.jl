@@ -175,8 +175,9 @@
         @test isempty(setdiff(names(r"\bapp\.(\w+)"), keys(p.shown), window_keys))
         @test isempty(setdiff(names(r"\bJulia\.(hh_\w+)"), string.(P.COMMANDS),
                               ["hh_tick", "hh_grab_started"]))
-        # the viewers of the web window replace these with controller calls in the Qt canvases
-        web = r"^hh_(set_viewer|canvas_\w+|result_(click|alt_click|key|move_point))$"
+        # only the web window uses these: the Qt canvases call the controllers for the
+        # viewers' commands, and review pages exist only in the browser
+        web = r"^hh_(set_viewer|review_model|canvas_\w+|result_(click|alt_click|key|move_point))$"
         @test isempty(setdiff(filter(!contains(web), string.(P.COMMANDS)), names(r"\bJulia\.(hh_\w+)")))
     end
 end

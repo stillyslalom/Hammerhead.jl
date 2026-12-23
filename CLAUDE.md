@@ -527,6 +527,10 @@ scrubber, `inspector/` one page per outline entry, `host.ts` what differs betwee
 browser and the Tauri window (`src-tauri/`, which starts `hammerhead serve`). A click is
 always sent to Julia, which decides whether a tool uses it. The settings page shown and
 what the viewers show are independent (`free_viewer!`), unlike in the Qt window.
+`browser_review(...)` serves a `ReviewSession` (`controllers/review.jl`): a script's
+`CalibrationReview`s, `SelfCalibrationReport`, or results inside an otherwise empty
+workflow, so it reuses the presenter, layers, and commands. The property `review` names
+its kind, and the page then shows `review/ReviewPage.tsx` instead of the docked panes.
 WebKit and Chromium differ in layout: check a change of the pane styles in both.
 
 Gestures are controller functions: canvases register one Makie interaction

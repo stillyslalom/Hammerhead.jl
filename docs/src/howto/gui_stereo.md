@@ -236,8 +236,29 @@ wf = hammerhead(files1 = cam1_paths, files2 = cam2_paths,
 ```
 
 The window then starts at a calibrated rig: self-calibrate on the
-recording's frames, or go straight to **Prepare**. To review one camera's
-fit first, run `calibration_review(cr1)` in a separate Julia session: it is
+recording's frames, or go straight to **Prepare**.
+
+### Review a fit from a script
+
+`browser_review` shows the fits, a self-calibration report, or results in the
+browser, and the script goes on. It needs a development checkout with the page built
+(`npm run build` in `HammerheadGUI/frontend`):
+
+```julia
+review = browser_review(cr1, cr2)      # or one camera: browser_review(cr1)
+dw1, dw2 = build_dewarpers(cr1, cr2)   # with the camera model chosen on the page
+close(review)
+
+_, _, report = self_calibrate(frames1, frames2, dw1, dw2; keep_disparity_maps = true)
+browser_review(report)
+```
+
+The left and right arrow keys step through the plates or the self-calibration
+passes. The dots of all of a camera's plates share one color scale, so a poor plate
+stands out. Closing the browser tab does not end the review. A script that would
+otherwise exit ends with `wait(review)`, and Ctrl+C stops it.
+
+Without the page, run `calibration_review(cr1)` in a separate Julia session: it is
 a GLMakie window, and some graphics drivers fail when GLMakie and Qt windows
 share a process. Once a GLMakie window exists, `hammerhead` throws an
 error asking you to restart Julia; `calibration_review`, `selfcal_review`,

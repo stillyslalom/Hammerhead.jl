@@ -79,7 +79,7 @@ export function ResultsPane() {
       <div className="viewer-canvas" ref={host} onPointerEnter={() => plane?.focus()}>
         {!app.hasResults && (
           <div className="viewer-empty">
-            <p>{app.runRunning ? "The first result appears here when it finishes." : "No results yet. Run the analysis, or open a results file."}</p>
+            <p>{app.review !== "" ? "The report has no disparity maps. Call self_calibrate with keep_disparity_maps = true to keep them." : app.runRunning ? "The first result appears here when it finishes." : "No results yet. Run the analysis, or open a results file."}</p>
           </div>
         )}
       </div>

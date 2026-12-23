@@ -134,7 +134,8 @@ tests take 0.5 s from click to result.
 
 - [x] Calibration plates, residuals, grid, and self-calibration with the disparity
   viewer. The disparity map is drawn in the image viewer.
-- [ ] Calibration and self-calibration review pages for script use.
+- [x] Calibration and self-calibration review pages for script use: `browser_review`,
+  which also takes results.
 
 **5. Cut over**
 

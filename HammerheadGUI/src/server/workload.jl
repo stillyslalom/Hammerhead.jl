@@ -2,9 +2,9 @@
 # layers, and tiles without a socket, whose tasks would outlive the precompile
 # process. The methods that need a socket are named at the end.
 
-function _session_workload(wf::AbstractWorkflow, commands)
+function _session_workload(wf::AbstractWorkflow, commands; review = nothing)
     wf.viewer_follows_steps[] && free_viewer!(wf)
-    presenter, layers = Presenter(wf), ViewerLayers(wf)
+    presenter, layers = Presenter(wf; review), ViewerLayers(wf)
     view = ServerView(layers)
     presenter.view = view
     s = SessionServer(presenter, layers, view, "t", 0, nothing, ReentrantLock(), ServerClient[], nothing,
@@ -54,7 +54,19 @@ function _planar_workload()
     end
 end
 
+# A calibration review of three small plates, seen by a camera that faces them.
+function _review_workload()
+    camera = PinholeCamera([1750.0 0 128; 0 -1750 128; 0 0 1], [1.0 0 0; 0 1 0; 0 0 1], [0.0, 0.0, 500.0])
+    plate(z) = render_calibration_target(camera, (256, 256); spacing = 15.0, z,
+                                         marker_square = (-30.0, -7.5), marker_triangle = (-15.0, -7.5))
+    zs = [-3.0, 0.0, 3.0]
+    review = ReviewSession(CalibrationReview(plate.(zs), zs; spacing = 15.0, origin_offset = (30.0, 7.5)))
+    _session_workload(review.wf, (("hh_select_plate", 1, 2), ("hh_review_model", "pinhole")); review)
+    return review
+end
+
 precompile(serve_session, (PlanarWorkflow,))
+precompile(serve_session, (ReviewSession,))
 precompile(serve_session, (StereoWorkflow,))
 precompile(_tick_loop, (SessionServer, Float64))
 precompile(_serve_client, (SessionServer, HTTP.WebSockets.WebSocket))

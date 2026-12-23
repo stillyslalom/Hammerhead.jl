@@ -84,6 +84,21 @@ export function ImageToolbar() {
     } else return;
     showInspector();
   };
+  const contrast = (
+    <Toggle on={app.autoContrast} tip="Stretch the shown intensities to the 0.5–99.5% range. The analysis uses the frames' values" onToggle={(on) => call("hh_set_contrast", on)}>
+      Auto contrast
+    </Toggle>
+  );
+  // A calibration review shows its plates and nothing else.
+  if (app.review !== "") {
+    return (
+      <div className="viewer-bar">
+        <span className="viewer-bar-gap" />
+        {contrast}
+        <Fit pane="image" />
+      </div>
+    );
+  }
   return (
     <div className="viewer-bar">
       <Tools tools={list(app.viewerTools).map((key) => TOOLS[key] ?? { key, text: key, tip: "" })} value={app.viewerTool} onPick={pick} />
@@ -99,9 +114,7 @@ export function ImageToolbar() {
           Windows
         </Toggle>
       )}
-      <Toggle on={app.autoContrast} tip="Stretch the shown intensities to the 0.5–99.5% range. The analysis uses the frames' values" onToggle={(on) => call("hh_set_contrast", on)}>
-        Auto contrast
-      </Toggle>
+      {contrast}
       <Fit pane="image" />
     </div>
   );

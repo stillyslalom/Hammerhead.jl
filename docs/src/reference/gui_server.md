@@ -7,7 +7,8 @@ CurrentModule = HammerheadGUI
 The web window is under development beside the Qt window. Julia holds the
 session and serves it on 127.0.0.1, and the page in the browser draws it.
 [`browser_window`](@ref) starts both from the REPL, and the `hammerhead`
-command does so from a terminal. [`serve_session`](@ref) documents the
+command does so from a terminal. [`browser_review`](@ref) opens a calibration fit, a
+self-calibration report, or results from a script. [`serve_session`](@ref) documents the
 endpoints and messages for other clients.
 
 ```@index

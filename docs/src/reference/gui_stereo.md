@@ -59,7 +59,8 @@ detection and reprojection errors per calibration plane for one camera;
 reviews into the dewarper pair that `hammerhead(; dewarpers)` and
 [`run_piv_stereo`](@ref Hammerhead.run_piv_stereo) take.
 [`selfcal_review`](@ref) browses a self-calibration report and its
-disparity maps.
+disparity maps. [`browser_review`](@ref) shows all three in the browser instead,
+without a GLMakie window.
 
 ```@autodocs
 Modules = [HammerheadGUI]
@@ -70,5 +71,5 @@ Pages = ["HammerheadGUI.jl", "views/calibration_review.jl"]
 ```@autodocs
 Modules = [HammerheadGUI.Controllers]
 Order = [:module, :type, :function, :constant, :macro]
-Pages = ["controllers/calibration_review.jl"]
+Pages = ["controllers/calibration_review.jl", "controllers/review.jl"]
 ```

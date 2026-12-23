@@ -262,42 +262,42 @@ function _shown_plate(wf::StereoWorkflow)
     return cr === nothing ? nothing : (cr, cr.plane[], cr.camera[])
 end
 
-# The reprojection residuals of the shown plate with their magnification and
-# largest error, or `nothing` without a fit.
-function _plate_residuals(cr::CalibrationReview, plane::Int)
-    res = plane_residuals(cr)
-    res === nothing && return nothing
-    largest = maximum(r -> hypot(r...), res.residuals; init = 0.0)
-    return (; res.pixels, res.residuals, largest,
-            gain = residual_gain(largest, 0.04 * maximum(size(cr.images[plane]))))
+# The largest reprojection error on any plate of the camera and the magnification
+# of the residual arrows, or `nothing` without a fit. All plates share both, so
+# their colors and arrows compare.
+function _residual_scale(cr::CalibrationReview)
+    cr.camera[] === nothing && return nothing
+    largest = maximum(i -> maximum(plane_errors(cr, i).errors; init = 0.0), 1:nplanes(cr))
+    return (; largest, gain = residual_gain(largest, 0.04 * maximum(size(first(cr.images)))))
 end
 
 function _plate_note(wf::AbstractWorkflow)
     shown = _shown_plate(wf)
     shown === nothing && return ""
-    res = _plate_residuals(shown[1], shown[2])
-    res === nothing && return " · no fit: dots as detected"
-    return " · residual arrows ×$(number_text(res.gain)) · dot color: error " *
-           "0–$(display_number(round(res.largest; sigdigits = 2))) px"
+    scale = _residual_scale(shown[1])
+    scale === nothing && return " · no fit: dots as detected"
+    return " · residual arrows ×$(number_text(scale.gain))"
 end
 
+# Returns the scale of the drawn errors, or `nothing` when no errors are drawn.
 function _plate_overlay!(o::OverlayShapes, wf::AbstractWorkflow)
     shown = _shown_plate(wf)
-    shown === nothing && return
+    shown === nothing && return nothing
     cr, plane, _ = shown
     g = cr.grids[plane]
-    res = _plate_residuals(cr, plane)
-    if res === nothing
+    scale = _residual_scale(cr)
+    if scale === nothing
         foreach(p -> _marker!(o, p, _plasma(0), 7), g.pixels)
     else
+        res = plane_residuals(cr, plane)
         for (p, r) in zip(res.pixels, res.residuals)
-            _polyline!(o, (p, (p[1] + res.gain * r[1], p[2] + res.gain * r[2])), _RESIDUAL)
-            _marker!(o, p, _plasma(hypot(r...) / max(res.largest, eps())), 7)
+            _polyline!(o, (p, (p[1] + scale.gain * r[1], p[2] + scale.gain * r[2])), _RESIDUAL)
+            _marker!(o, p, _plasma(hypot(r...) / max(scale.largest, eps())), 7)
         end
     end
     g.square === nothing || _marker!(o, g.square, _FIDUCIAL, 20, :square)
     g.triangle === nothing || _marker!(o, g.triangle, _FIDUCIAL, 20, :triangle)
-    return
+    return scale
 end
 
 # The overlay's fields. `band` names what follows the pointer from
@@ -312,13 +312,15 @@ end
 # ---------------------------------------------------------------- layers
 
 """
-    ViewerLayers(wf::AbstractWorkflow)
+    ViewerLayers(wf::AbstractWorkflow; arrow_scale = nothing)
 
 The content of a workflow's viewers with a revision number per layer
 ([`VIEWER_LAYERS`](@ref)). [`update_layers!`](@ref) finds the layers that
 changed, [`layer_revision`](@ref) returns a layer's number, and
 [`viewer_layer`](@ref) computes its content. Pictures have an id, and
-[`image_tile`](@ref) returns their tiles.
+[`image_tile`](@ref) returns their tiles. `arrow_scale` fixes the factor from
+displacements to drawn lengths in the results viewer, which otherwise suits each
+result.
 """
 mutable struct ViewerLayers
     wf::AbstractWorkflow
@@ -327,11 +329,12 @@ mutable struct ViewerLayers
     pyramids::Vector{ImagePyramid}                 # the most recent pictures, latest last
     next_id::Int
     picture::Any                                   # `viewer_image`'s value that is shown
+    arrow_scale::Union{Nothing,Float64}
 end
 
-function ViewerLayers(wf::AbstractWorkflow)
+function ViewerLayers(wf::AbstractWorkflow; arrow_scale::Union{Nothing,Real} = nothing)
     l = ViewerLayers(wf, Dict{Symbol,Int}(n => 0 for n in VIEWER_LAYERS), Dict{Symbol,Any}(),
-                     ImagePyramid[], 1, nothing)
+                     ImagePyramid[], 1, nothing, arrow_scale)
     update_layers!(l)
     return l
 end
@@ -387,11 +390,11 @@ function _layer_keys(l::ViewerLayers)
     pic = l.picture
     sz = pic.image === nothing ? nothing : size(pic.image)
     v = wf.viewer[]
-    image = (pic.image, pic.space, pic.title, _plate_note(wf))
+    image = (pic.image, pic.space, pic.title, _shown_plate(wf))
     shade = (sz, pic.space, _shade_mask(wf, pic.space), _shade_view(wf, pic.space))
     vectors = (viewer_result(wf), pic.space, _vector_grid(wf))
     overlay = (sz, pic.space, v.tool, wf.prepare.revision[], viewer_windows(wf, sz),
-               _overlay_inputs(wf), _shown_plate(wf), _plate_note(wf))
+               _overlay_inputs(wf), _shown_plate(wf))
     ex === nothing &&
         return (; image, shade, vectors, overlay, results = nothing, result_vectors = nothing,
                 result_overlay = nothing, profile = nothing)
@@ -456,7 +459,9 @@ vectors with `rows` and `cols`, and the center of cell `(r, c)` lies at
   `dashed`), markers (`points`, `point_colors`, `point_sizes`,
   `point_shapes`), labels (`label_points`, `label_colors`, `labels`), and the
   unfinished gesture's `band` and `band_point`. The `grips` of
-  `:result_overlay` are the tool's points, which a drag can move.
+  `:result_overlay` are the tool's points, which a drag can move. The `error_high`
+  of `:overlay` is the reprojection error at the top of the plate dots' color scale,
+  or 0 when no dots are colored.
 - `:results`: `kind` (`none`, `grid`, `image`, `points`, or `tracks`), its
   data, `low`/`high`, `colormap`, `label`, `xlabel`, `ylabel`, and `up`
   (whether +y points up).
@@ -470,7 +475,7 @@ function viewer_layer(l::ViewerLayers, name::Symbol)
     name in VIEWER_LAYERS || throw(ArgumentError("no viewer layer :$name"))
     ex = l.wf.explorer[]
     name === :results && return _results_layer(l, ex)
-    name === :result_vectors && return _result_vector_layer(ex)
+    name === :result_vectors && return _result_vector_layer(ex, l.arrow_scale)
     name === :result_overlay && return _result_overlay_layer(ex)
     return _profile_layer(ex)
 end
@@ -532,7 +537,7 @@ _vector_layer(wf::AbstractWorkflow, space::Symbol) =
 function _overlay_layer(l::ViewerLayers)
     wf, pic = l.wf, l.picture
     o = OverlayShapes()
-    pic.image === nothing && return _overlay_fields(o)
+    pic.image === nothing && return _overlay_fields(o; error_high = 0.0)
     sz = size(pic.image)
     band = nothing
     if pic.space !== :plate
@@ -540,8 +545,8 @@ function _overlay_layer(l::ViewerLayers)
         pic.space === :camera && (_region_overlay!(o, wf); _particle_overlay!(o, wf))
         band = _tool_overlay!(o, wf, sz)
     end
-    _plate_overlay!(o, wf)
-    return _overlay_fields(o, band)
+    scale = _plate_overlay!(o, wf)
+    return _overlay_fields(o, band; error_high = scale === nothing ? 0.0 : scale.largest)
 end
 
 # ---------------------------------------------------------------- results
@@ -588,14 +593,14 @@ function _results_layer(l::ViewerLayers, ex::ResultExplorer)
     return (; base..., kind = :tracks, tracks, values)
 end
 
-_result_vector_layer(::Nothing) = (; _arrow_fields(nothing)..., tracks = LayerPoint[], valid = _BLACK, flagged = _FLAGGED)
-function _result_vector_layer(ex::ResultExplorer)
+_result_vector_layer(::Nothing, _) = (; _arrow_fields(nothing)..., tracks = LayerPoint[], valid = _BLACK, flagged = _FLAGGED)
+function _result_vector_layer(ex::ResultExplorer, fixed::Union{Nothing,Float64})
     r = current_result(ex)
     valid = ex.field[] === :image ? _VALID : _BLACK
     d = nothing
     if ex.show_vectors[] && r isa Union{GridResult,PTVResult}
         a = vector_data(r)
-        isempty(a.x) || (d = (; a.x, a.y, a.u, a.v, a.outlier, scale = auto_lengthscale(r, a)))
+        isempty(a.x) || (d = (; a.x, a.y, a.u, a.v, a.outlier, scale = something(fixed, auto_lengthscale(r, a))))
     end
     return (; _arrow_fields(d)..., tracks = LayerPoint[], valid,
             flagged = ex.highlight_outliers[] ? _FLAGGED : valid)

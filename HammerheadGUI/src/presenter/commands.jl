@@ -363,6 +363,15 @@ hh_open_calibration(url) = _with_stereo(wf -> open_calibration!(wf, _url_to_path
 hh_save_calibration(url) = _with_stereo(wf -> save_calibration_file(wf, _url_to_path(String(url))))
 hh_set_separate_preprocessing(on) = _with_stereo(wf -> set_separate_preprocessing!(wf, Bool(on)))
 
+# ---------------------------------------------------------------- review pages
+
+function hh_review_model(model)
+    _with_presenter() do p
+        p.review === nothing && throw(ArgumentError("not a review page"))
+        set_review_model!(p.review, Symbol(String(model)))
+    end
+end
+
 """
 The commands a consumer can run on a presenter, by name. Run one with
 [`with_presenter`](@ref), or after [`use_presenter!`](@ref) in the calling task.

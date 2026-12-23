@@ -81,8 +81,10 @@ end
 
 """
     serve_session(wf::AbstractWorkflow; port = 0, token = …, tick = 1 / 60, page = nothing) -> SessionServer
+    serve_session(review::ReviewSession; kwargs...) -> SessionServer
 
-Start a session server for `wf` and return immediately. The server listens on
+Start a session server for `wf`, or for a review
+([`ReviewSession`](@ref Controllers.ReviewSession)), and return immediately. The server listens on
 127.0.0.1 only. With `port = 0` the operating system assigns a free port, which
 the returned server reports in `port`. `token` defaults to 32 random bytes in
 hexadecimal. `tick` is the interval in seconds at which the server applies the
@@ -119,7 +121,8 @@ the workflow's job settings.
 """
 function serve_session(wf::AbstractWorkflow; port::Integer = 0,
                        token::AbstractString = bytes2hex(rand(Random.RandomDevice(), UInt8, 32)),
-                       tick::Real = 1 / 60, page::Union{Nothing,AbstractString} = nothing)
+                       tick::Real = 1 / 60, page::Union{Nothing,AbstractString} = nothing,
+                       review::Union{Nothing,ReviewSession} = nothing)
     isempty(token) && throw(ArgumentError("a session server needs a token"))
     page === nothing || isfile(joinpath(page, "index.html")) ||
         throw(ArgumentError("the page folder $page holds no index.html"))
@@ -127,8 +130,8 @@ function serve_session(wf::AbstractWorkflow; port::Integer = 0,
     queue = Channel{Any}(Inf)
     restore = (wf.deliver[], wf.spawn[], wf.viewer_follows_steps[])
     wf.viewer_follows_steps[] && free_viewer!(wf)
-    presenter = Presenter(wf; queue)
-    layers = ViewerLayers(wf)
+    presenter = Presenter(wf; queue, review)
+    layers = ViewerLayers(wf; arrow_scale = review === nothing ? nothing : review_arrow_scale(review))
     view = ServerView(layers)
     presenter.view = view
     s = SessionServer(presenter, layers, view, String(token), Int(Sockets.getsockname(socket)[2]), nothing,
@@ -140,6 +143,7 @@ function serve_session(wf::AbstractWorkflow; port::Integer = 0,
     s.ticker = errormonitor(Threads.@spawn _tick_loop(s, Float64(tick)))
     return s
 end
+serve_session(review::ReviewSession; kwargs...) = serve_session(review.wf; review, kwargs...)
 
 function Base.close(s::SessionServer)
     clients = lock(s.lock) do
@@ -151,6 +155,7 @@ function Base.close(s::SessionServer)
         wf.deliver[], wf.spawn[] = same ? (deliver, spawn) : (f -> f(), false)
         wf.viewer_follows_steps[] = same ? follows : true
         Controllers._abandon_jobs!(wf)
+        s.presenter.view = nothing                  # what a script still holds keeps no pictures
         copy(s.clients)
     end
     clients === nothing && return

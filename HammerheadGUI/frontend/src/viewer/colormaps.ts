@@ -1,7 +1,7 @@
-// The colormaps of the viewers: gray for pictures, viridis for magnitudes, and blue to red
-// through white for signed fields.
+// The colormaps of the viewers: gray for pictures, viridis for magnitudes, blue to red
+// through white for signed fields, and plasma for the reprojection errors of plate dots.
 
-export type ColormapName = "grays" | "viridis" | "diverging";
+export type ColormapName = "grays" | "viridis" | "diverging" | "plasma";
 
 type Stop = readonly [number, number, number];
 
@@ -41,6 +41,17 @@ const STOPS: Record<ColormapName, readonly Stop[]> = {
     [214, 96, 77],
     [178, 24, 43],
     [103, 0, 31],
+  ],
+  // The same stops as `_PLASMA` in viewer_layers.jl, which colors the dots.
+  plasma: [
+    [13, 8, 135],
+    [84, 2, 163],
+    [139, 10, 165],
+    [185, 50, 137],
+    [219, 92, 104],
+    [244, 136, 73],
+    [254, 188, 43],
+    [240, 249, 33],
   ],
 };
 

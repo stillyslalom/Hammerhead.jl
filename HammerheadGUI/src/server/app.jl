@@ -47,13 +47,47 @@ opened. A missing page throws an `ArgumentError`.
 The web window is under development and will replace the Qt window that
 [`hammerhead`](@ref HammerheadGUI.hammerhead) opens.
 """
-function browser_window(wf::AbstractWorkflow = PlanarWorkflow(); port::Integer = 0, browser::Bool = true)
+browser_window(wf::AbstractWorkflow = PlanarWorkflow(); port::Integer = 0, browser::Bool = true) =
+    _open_page(wf; port, browser)
+
+function _open_page(session; port::Integer, browser::Bool)
     page = window_page()
     page === nothing && throw(ArgumentError(_NO_PAGE))
-    s = serve_session(wf; port, page)
+    s = serve_session(session; port, page)
     browser && !_open_browser(page_url(s)) && println("Open ", page_url(s), " in a browser.")
     return s
 end
+
+"""
+    browser_review(cr::CalibrationReview; length_unit = "mm", port = 0, browser = true) -> SessionServer
+    browser_review(cr1::CalibrationReview, cr2::CalibrationReview; length_unit = "mm", ...)
+    browser_review(report::SelfCalibrationReport; port = 0, browser = true)
+    browser_review(results; lazy = false, port = 0, browser = true)
+
+Open something that a script computed in the browser, without a recording:
+
+- a calibration fit of one or both cameras: each plate with its detected dots, colored
+  by reprojection error, the magnified residual arrows, and the choice of the camera
+  model. All plates of a camera share one color scale and one magnification.
+- a self-calibration report with its disparity maps, one per pass. Pass
+  `keep_disparity_maps = true` to `self_calibrate` to have them. All passes share one
+  arrow scale.
+- results: a [`ResultExplorer`](@ref Controllers.ResultExplorer), or whatever it takes
+  (a result, a sequence of them, or the path of a results file, which `lazy = true`
+  reads one result at a time).
+
+The page shows the given object, not a copy. A camera model chosen on the page refits
+`cr`, so [`build_dewarpers`](@ref Controllers.build_dewarpers)`(cr1, cr2)` uses that model
+afterwards, and a plate that a script selects with `set_plane!` is shown. `length_unit`
+labels the plates' z positions.
+
+The call returns the running [`SessionServer`](@ref) immediately. `close(server)` ends the
+review, and closing the browser tab does not. A script that would otherwise exit ends with
+`wait(server)`. `port` and `browser` are those of [`browser_window`](@ref), and the page
+must be built in the same way.
+"""
+browser_review(content...; port::Integer = 0, browser::Bool = true, kwargs...) =
+    _open_page(ReviewSession(content...; kwargs...); port, browser)
 
 # ---------------------------------------------------------------- the command
 
