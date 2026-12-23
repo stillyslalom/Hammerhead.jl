@@ -17,9 +17,9 @@ import { RunPanel } from "../panels/RunPanel";
 import { TestPanel } from "../panels/TestPanel";
 import { useSession } from "../session/session";
 import { ImagePane } from "../viewer/ImagePane";
-import { ProfilePane } from "../viewer/ProfilePane";
+import { ReadingPane } from "../viewer/ProfilePane";
 import { ResultsPane } from "../viewer/ResultsPane";
-import { PANES, buildDefaultLayout, clearLayout, editingText, paneShortcut, placeHeader, recordingKey, restoreLayout, togglePane, type Pane } from "./layout";
+import { PANES, buildDefaultLayout, editingText, paneShortcut, placeHeader, recordingKey, restoreLayout, togglePane, type Pane } from "./layout";
 
 const scrolled = (page: ReactNode) => <div className="pane-scroll">{page}</div>;
 const COMPONENTS = {
@@ -29,7 +29,7 @@ const COMPONENTS = {
   inspector: () => scrolled(<Inspector />),
   test: () => scrolled(<TestPanel />),
   run: () => scrolled(<RunPanel />),
-  profile: () => <ProfilePane />,
+  reading: () => <ReadingPane />,
   messages: () => scrolled(<MessagesPanel />),
 };
 
@@ -60,8 +60,11 @@ function PaneActions({ api, location }: IDockviewHeaderActionsProps) {
   );
 }
 
-/** The window's panes. The layout is restored from the host's store and saved to it after each change. */
-export function Shell({ onDock, resets }: { onDock: (api: DockviewApi) => void; resets: number }) {
+/**
+ * The window's panes. The layout is restored from the host's store and saved to it after
+ * each change. A `fresh` dock starts with the default layout.
+ */
+export function Shell({ onDock, fresh }: { onDock: (api: DockviewApi) => void; fresh: boolean }) {
   const session = useSession();
   const store = useHost().layout;
   const dock = useRef<DockviewApi | null>(null);
@@ -73,7 +76,6 @@ export function Shell({ onDock, resets }: { onDock: (api: DockviewApi) => void; 
     clearTimeout(timer.current);
     timer.current = setTimeout(() => dock.current !== null && store.save(JSON.stringify(dock.current.toJSON())), 300);
   }, [store]);
-  // A layout reset creates new edge groups, which need new listeners.
   const watchPanes = useCallback(
     (api: DockviewApi) => {
       for (const pane of PANES) {
@@ -89,9 +91,10 @@ export function Shell({ onDock, resets }: { onDock: (api: DockviewApi) => void; 
   const onReady = ({ api }: DockviewReadyEvent) => {
     dock.current = api;
     setTimeout(() => (quiet.current = false), 0);
-    if (!restoreLayout(api, store.load())) buildDefaultLayout(api);
+    if (fresh || !restoreLayout(api, store.load())) buildDefaultLayout(api);
     watchPanes(api);
     api.onDidLayoutChange(save);
+    if (fresh) save();
     // The pair bar and the frame switch act on the viewer that was used last.
     const follow = (id: string | undefined) => {
       if ((id === "image" || id === "results") && session.store.getState().properties.viewerPane !== id) session.call("hh_set_viewer", "pane", id);
@@ -100,13 +103,13 @@ export function Shell({ onDock, resets }: { onDock: (api: DockviewApi) => void; 
     follow(["image", "results"].find((id) => api.getPanel(id)?.api.isVisible));
     onDock(api);
   };
-  useEffect(() => {
-    if (resets === 0 || dock.current === null) return;
-    clearLayout(dock.current);
-    buildDefaultLayout(dock.current);
-    watchPanes(dock.current);
-    save();
-  }, [resets, save, watchPanes]);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      dock.current = null;
+    },
+    [],
+  );
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

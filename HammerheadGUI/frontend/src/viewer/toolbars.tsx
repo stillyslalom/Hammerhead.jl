@@ -128,7 +128,7 @@ export function ResultsToolbar() {
         disabled={(key) => key !== "inspect" && !app.resultToolsAvailable}
         onPick={(key) => {
           call("hh_result_tool", key);
-          if (key === "profile") showPanel("profile");
+          if (key !== "inspect") showPanel("reading");
         }}
       />
       {app.resultTool !== "inspect" && (
