@@ -22,6 +22,8 @@ function list_folder(dir::AbstractString = "")
     path = isempty(strip(dir)) ? pwd() : abspath(expanduser(String(strip(dir))))
     isfile(path) && (path = dirname(path))
     isdir(path) || throw(ArgumentError("no such folder: $path"))
+    # without a trailing separator, except at a root, which is its own parent folder
+    isempty(basename(path)) && (path = dirname(path))
     names = try
         readdir(path; sort = false)
     catch err
@@ -42,7 +44,7 @@ function list_folder(dir::AbstractString = "")
               Dict{String,Any}("name" => name, "folder" => folder, "size" => folder ? 0 : Int(filesize(st))))
     end
     order(list) = sort!(list; by = e -> Controllers._natural_key(e["name"]))
-    parent = dirname(rstrip(path, ['/', '\\']))
-    return Dict{String,Any}("path" => path, "parent" => parent == path || isempty(parent) ? "" : parent,
+    parent = dirname(path)
+    return Dict{String,Any}("path" => path, "parent" => parent == path ? "" : parent,
                             "places" => _file_places(), "entries" => vcat(order(folders), order(files)))
 end
