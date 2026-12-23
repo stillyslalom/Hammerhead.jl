@@ -65,8 +65,15 @@ class ErrorPage extends Component<{ children: ReactNode }, { error: string | nul
 /** The newest status line. A click opens the Messages panel, which lists the earlier ones. */
 function StatusBar({ onOpen }: { onOpen: () => void }) {
   const status = useProperty("status") ?? "";
+  const waiting = useStore(useSession().store, (s) => s.waiting);
   return (
     <footer className="status">
+      {waiting && (
+        <span className="status-waiting" role="status">
+          <span className="spinner" aria-hidden="true" />
+          Working
+        </span>
+      )}
       <button type="button" className={isErrorStatus(status) ? "status-text error" : "status-text"} title="Show the recent messages" onClick={onOpen}>
         {status}
       </button>

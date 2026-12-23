@@ -371,6 +371,13 @@ progress {
   min-height: 24px;
 }
 
+.status-waiting {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
 /* The newest status line is a button that opens the Messages list. */
 .status-text {
   min-width: 0;

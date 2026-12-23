@@ -9,6 +9,9 @@ import { SessionClient, type Endpoint } from "./client";
 import { LayerCache, type Layer } from "./layers";
 import { applyChanges, applyState, createSessionStore, type SessionStore } from "./store";
 
+/** How long a command may go unanswered before the page says that the server is working (ms). */
+const PATIENCE = 300;
+
 type ViewListener = (message: ViewMessage) => void;
 
 export class Session {
@@ -16,6 +19,8 @@ export class Session {
   readonly client: SessionClient;
   readonly layers: LayerCache;
   private readonly viewListeners = new Set<ViewListener>();
+  private unanswered = 0;
+  private patience: ReturnType<typeof setTimeout> | undefined;
 
   constructor(endpoint: Endpoint) {
     this.client = new SessionClient(endpoint, {
@@ -35,7 +40,15 @@ export class Session {
 
   /** Run a command without waiting for its reply. */
   readonly call = <K extends CommandName>(name: K, ...args: Commands[K]): void => {
-    this.client.call(name, ...args).catch((error: unknown) => console.warn(`${name}:`, error));
+    if (this.unanswered++ === 0) this.patience = setTimeout(() => this.store.setState({ waiting: true }), PATIENCE);
+    this.client
+      .call(name, ...args)
+      .catch((error: unknown) => console.warn(`${name}:`, error))
+      .finally(() => {
+        if (--this.unanswered > 0) return;
+        clearTimeout(this.patience);
+        if (this.store.getState().waiting) this.store.setState({ waiting: false });
+      });
   };
 
   /** Listen for the server's commands to the viewers. Returns the function that stops listening. */

@@ -18,6 +18,8 @@ export interface SessionState {
   layers: Partial<Record<LayerName, number>>;
   /** Counts the server's requests to show a row again after a rejected edit. */
   reshow: number;
+  /** Whether a command has gone unanswered long enough to tell the user that the server is working. */
+  waiting: boolean;
 }
 
 export const initialState: SessionState = {
@@ -27,6 +29,7 @@ export const initialState: SessionState = {
   rows: {},
   layers: {},
   reshow: 0,
+  waiting: false,
 };
 
 /** The state after the message that a client receives on connection. */
