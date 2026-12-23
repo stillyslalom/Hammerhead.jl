@@ -312,6 +312,8 @@ function _serve_client(s::SessionServer, ws)
         for message in ws
             message isa AbstractString && _handle_message(s, client, message)
         end
+    catch err                                      # a client may end without a closing message
+        err isa Union{EOFError,Base.IOError,HTTP.WebSockets.WebSocketError} || rethrow()
     finally
         lock(() -> filter!(c -> c !== client, s.clients), s.lock)
         close(client.outbox)

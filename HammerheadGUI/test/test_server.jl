@@ -1,7 +1,7 @@
 # The session server: messages and buffers without a socket, then the HTTP and
 # WebSocket endpoints with two clients and a planar session driven from one.
 
-using HammerheadGUI.Sessions: HTTP, JSON, encode_layer, list_folder, handle_request, state_message,
+using HammerheadGUI.Sessions: HTTP, JSON, Sockets, encode_layer, list_folder, handle_request, state_message,
                               ServerView, parse_command, session_url, typescript_protocol,
                               TYPESCRIPT_PROTOCOL_PATH, SERVER_METHODS
 
@@ -145,7 +145,8 @@ end
         a, b, _ = generate_synthetic_piv_pair(linear_flow(1.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0), (128, 128), 1.0;
                                               particle_density = 0.05)
         wf = PlanarWorkflow(files = Any[a, b])
-        server = serve_session(wf; page)
+        log = Test.TestLogger(; min_level = Base.CoreLogging.Error)
+        server = Base.CoreLogging.with_logger(() -> serve_session(wf; page), log)
         base = "http://127.0.0.1:$(server.port)"
         q = "?token=$(server.token)"
         try
@@ -185,6 +186,15 @@ end
             HTTP.WebSockets.send(c.socket, "not JSON")
             @test wait_until(() -> haskey(c.replies, nothing)) && !c.replies[nothing]["ok"]
 
+            # a page that ends without closing its connection leaves no error behind
+            socket = Sockets.connect(Sockets.localhost, server.port)
+            write(socket, "GET /session$q HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade\r\n" *
+                          "Upgrade: websocket\r\nSec-WebSocket-Version: 13\r\n" *
+                          "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n")
+            @test wait_until(() -> length(server.clients) == 3)
+            close(socket)
+            @test wait_until(() -> length(server.clients) == 2)
+
             # a pair test from the page: background job, progress, vectors
             before = c.layers["vectors"]
             @test call(c, "hh_test")["ok"]
@@ -202,6 +212,7 @@ end
             close(server)
         end
         @test !isopen(server) && !workflow(server).spawn[]
+        @test isempty(log.logs)
         @test close(server) === nothing                 # a second close does nothing
         @test_throws ArgumentError serve_session(PlanarWorkflow(); token = "")
         @test_throws ArgumentError serve_session(PlanarWorkflow(); page = joinpath(page, "none"))
