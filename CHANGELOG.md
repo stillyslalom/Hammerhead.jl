@@ -20,6 +20,10 @@
   set_preferences!(Base.UUID("5ded7e7b-b945-48ee-9a66-c5dce433a0a7"), "precompile_workload" => false)
   ```
 
+- `calibrate_camera(...; model = :pinhole)` no longer compiles anew for every number of
+  points. The first fit on 183 dots took about 40 s, and a first fit now takes about 4 s.
+  The fitted camera is the same.
+
 ### GUI
 
 - The window draws again with current dependencies. With Makie 0.24.17 the results

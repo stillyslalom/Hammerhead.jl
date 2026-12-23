@@ -276,7 +276,8 @@ function fit_pinhole(pixels::Vector{SVector{2,Float64}}, world::Vector{SVector{3
 
     # (Near-)coplanar world points leave the DLT underdetermined.
     c = sum(world) / N
-    M = reduce(hcat, (w - c for w in world))
+    # (a plain matrix: joining static columns compiles anew for every number of points)
+    M = [w[k] - c[k] for k in 1:3, w in world]
     sv = svdvals(M)
     sv[3] > 1e-6 * sv[1] ||
         throw(ArgumentError("world points are (nearly) coplanar; a pinhole fit needs " *

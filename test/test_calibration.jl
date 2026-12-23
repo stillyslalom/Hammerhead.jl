@@ -68,6 +68,10 @@ end
     planar = [(x, y, 0.0) for x in -45.0:15.0:45.0 for y in -45.0:15.0:45.0]
     planar_px = [world_to_pixel(cam, w) for w in planar]
     @test_throws ArgumentError calibrate_camera(planar_px, planar; model = :pinhole)
+
+    # More points than before compile nothing new (it took a method per number of points).
+    more = (vcat(pixels, pixels[1:20]), vcat(world, world[1:20]))
+    @test (@allocated calibrate_camera(more...; model = :pinhole)) < 5_000_000
 end
 
 @testset "Soloff polynomial fit" begin
