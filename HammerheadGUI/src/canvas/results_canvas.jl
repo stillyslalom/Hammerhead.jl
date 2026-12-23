@@ -20,6 +20,10 @@ const PROFILE_COLOR = RGBf(0.27, 0.51, 0.71)
 const PROFILE_HEIGHT = 170
 const POINT_GRAB_PX = 10                       # pick radius of a tool point
 
+# Makie fixes the types of a heatmap's arguments when it is created, so the empty
+# field has the coordinate type of the result grids (`Vector{Float64}`).
+const _EMPTY_AXIS = [1.0, 2.0]
+
 """
     ResultsCanvas
 
@@ -53,7 +57,7 @@ function results_canvas()
     fig = Figure(size = (900, 800), figure_padding = 6)
     ax = Axis(fig[1, 1]; aspect = DataAspect(), yreversed = true,
               xlabel = "x (px)", ylabel = "y (px)")
-    field = heatmap!(ax, 1:2, 1:2, _EMPTY_IMAGE; colormap = :viridis, colorrange = (0, 1),
+    field = heatmap!(ax, _EMPTY_AXIS, _EMPTY_AXIS, _EMPTY_IMAGE; colormap = :viridis, colorrange = (0, 1),
                      nan_color = :transparent)
     # scattered results color with the heatmap's colormap and range (the
     # heatmap then holds no data), so the colorbar serves every result type
@@ -256,7 +260,7 @@ function _draw_results!(rc::ResultsCanvas)
     elseif r isa Union{PTVResult,TrackingResult}
         lo, hi = current_color_limits(ex)
         hi > lo || (hi = lo + 1)
-        _update!(rc.field, 1:2, 1:2, _EMPTY_IMAGE; colorrange = (lo, hi), colormap = :viridis)
+        _update!(rc.field, _EMPTY_AXIS, _EMPTY_AXIS, _EMPTY_IMAGE; colorrange = (lo, hi), colormap = :viridis)
         rc.colorbar.label = field_label(r, ex.field[])
         rc.ax.xlabel, rc.ax.ylabel = Hammerhead.plot_axis_labels(r.scale)
         rc.ax.yreversed[] || (rc.ax.yreversed = true)
@@ -285,7 +289,7 @@ function _draw_results!(rc::ResultsCanvas)
         end
         rc.grid_size[] === nothing || (rc.grid_size[] = nothing; reset_limits!(rc.ax))
     else
-        _update!(rc.field, 1:2, 1:2, _EMPTY_IMAGE)
+        _update!(rc.field, _EMPTY_AXIS, _EMPTY_AXIS, _EMPTY_IMAGE)
         _update!(rc.points, _NOPOINT; color = [0.0f0])
         _update!(rc.tracks, _NOPOINT; color = [0.0f0])
         rc.colorbar.label = ""

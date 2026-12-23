@@ -9,6 +9,12 @@
   kernels as dense `Array{Bool}` (a `BitMatrix` mask is copied to one before
   launch).
 
+### GUI
+
+- The window draws again with current dependencies. With Makie 0.24.17 the results
+  viewer failed on its first field, which also stopped the package from
+  precompiling, and with GLFW 4 the image viewer failed on its first frame.
+
 ## Hammerhead 0.2.1 and HammerheadGUI 0.3.0 (2026-10-04)
 
 Changes since core v0.2.0 and HammerheadGUI v0.2.0 (2026-10-03).
