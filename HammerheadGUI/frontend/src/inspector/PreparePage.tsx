@@ -109,7 +109,7 @@ function PreprocessPage() {
               <Button
                 text="Estimate background"
                 tip={stereo ? "Each camera's pixel-wise minimum over its first frames, subtracted first" : "Pixel-wise minimum of the first frames, subtracted as the first step"}
-                disabled={app.backgroundRunning || app.pairCount === 0}
+                disabled={app.backgroundRunning || app.recordingPairs === 0}
                 onClick={() => call("hh_estimate_background", frames)}
               />
               {app.backgroundRunning && <span className="spinner" aria-label="Estimating" />}

@@ -30,6 +30,20 @@
         @test isempty(take_changes!(p))
     end
 
+    @testset "The pair bar and the buttons" begin
+        img = rand(Float32, 64, 64)
+        wf = PlanarWorkflow(files = Any[img, img, img, img, img, img])
+        select_pair!(wf.frames, 2)
+        p = Presenter(wf)
+        shown() = Tuple(p.shown[k] for k in ("pairIndex", "pairCount", "testPair", "recordingPairs"))
+        @test shown() == (2, 3, 2, 3)
+        # on Results the bar steps through the results, and the buttons keep to the recording
+        wf.explorer[] = ResultExplorer([r_plain])
+        with_presenter(() -> P.hh_set_step("results"), p)
+        tick!(p)
+        @test shown() == (1, 1, 2, 3)
+    end
+
     @testset "Commands need a presenter" begin
         @test current_presenter() === nothing
         @test P.hh_set_step("prepare") === nothing       # no effect without one

@@ -284,6 +284,18 @@ progress {
   font-family: inherit;
 }
 
+/* The side and bottom panes sit outside the element that carries the theme's sizes. */
+.dock .dv-tabs-and-actions-container {
+  --dv-tabs-and-actions-container-height: 28px;
+}
+
+/* WebKit gives the strip of a lone tab no width. */
+.dv-single-tab > .dv-scrollable,
+.dv-single-tab .dv-tabs-container {
+  flex: none;
+  width: max-content;
+}
+
 .pane-scroll {
   height: 100%;
   overflow: auto;
@@ -749,7 +761,7 @@ progress {
 
 .inspector input:disabled,
 .inspector select:disabled {
-  background: #f1f2f4;
+  background-color: #f1f2f4;
   color: var(--muted);
 }
 
@@ -982,7 +994,7 @@ progress {
 }
 
 .inline.fit {
-  flex: 1 1 auto;
+  flex: 1 1 0;
 }
 
 .inspector .number-box {
@@ -1227,4 +1239,14 @@ progress {
   fill: var(--accent);
   stroke: #fff;
   stroke-width: 2;
+}
+
+/* A list box looks the same in every webview: the native one of WebKit is taller. */
+:root select {
+  padding-right: 20px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23444' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-position: right 6px center;
+  background-size: 9px;
+  background-repeat: no-repeat;
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Layer } from "../session/layers";
 import { colorAt, colorTable, isColormap } from "./colormaps";
 import { arrows, imagePicture, pointsExtent, shadeRaster, trackLines } from "./content";
+import { frameRateText, frameTimes } from "./frameRate";
 import { profilePath } from "./ProfilePane";
 
 const layer = (values: Record<string, unknown>, arrays: Layer["arrays"] = {}): Layer => ({ name: "image", revision: 1, values, arrays });
@@ -45,5 +46,14 @@ describe("the profile's path", () => {
   it("lifts the pen over missing samples", () => {
     const same = (v: number) => v;
     expect(profilePath([0, 1, 2, 3, 4], [1, 2, NaN, 4, 5], same, same)).toBe("M0.0 1.0L1.0 2.0M3.0 4.0L4.0 5.0");
+  });
+});
+
+describe("the frame rate", () => {
+  it("summarizes the intervals between frames", () => {
+    const times = [0, ...Array.from({ length: 99 }, (_, k) => 10 * (k + 1)), 1040];
+    expect(frameTimes(times)).toEqual({ rate: 100_000 / 1040, median: 10, slow: 50, longest: 50 });
+    expect(frameTimes([5]).rate).toBe(0);
+    expect(frameRateText(frameTimes([0, 10, 20]), "a viewer", "")).toBe("100 frames per second\nBetween frames: 10.0 ms median, 10.0 ms for the slowest 1%, 10.0 ms at most\na viewer");
   });
 });

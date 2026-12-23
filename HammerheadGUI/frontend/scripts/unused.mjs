@@ -69,7 +69,7 @@ for (const file of sourceFiles(source)) {
 }
 
 // Only the Qt window uses these. They go when that window is removed.
-const QT_ONLY = ["hh_set_view_mode", "viewMode", "hh_toggle_popout", "hh_test_vectors", "testShowVectors", "hh_show_processed", "showProcessed"];
+const QT_ONLY = ["hh_set_view_mode", "viewMode", "hh_toggle_popout", "hh_test_vectors", "testShowVectors", "hh_show_processed", "showProcessed", "probeOnPasses"];
 const used = (name) => literals.has(name) || QT_ONLY.includes(name);
 const usedProperty = (key) => used(key) || [...prefixes].some((prefix) => key.startsWith(prefix));
 const unused = {

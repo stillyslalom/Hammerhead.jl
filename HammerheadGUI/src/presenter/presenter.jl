@@ -296,8 +296,8 @@ end
 # Every property exists from the start: a consumer binds them all before the
 # session has results, particles, or frames.
 const INITIAL_PROPERTIES = (
-    "viewMode" => "edit", "resultFrame" => 1, "resultFrames" => 1, "resultFieldKeys" => "",
-    "resultFieldLabels" => "", "resultField" => "", "resultFieldLabel" => "", "resultColorMode" => "robust",
+    "viewMode" => "edit", "resultFieldKeys" => "",
+    "resultFieldLabels" => "", "resultField" => "", "resultFieldLabel" => "",
     "resultColorScale" => "percentile", "resultColorLow" => "2", "resultColorHigh" => "98",
     "resultHasScale" => false, "resultPhysical" => true, "resultIncludeFlagged" => false,
     "resultIsPlanar" => false, "resultRevalidate" => false, "rvUodEnable" => true,
@@ -525,6 +525,9 @@ function refresh!(p::Presenter)
     pos, count = pair_position(wf)
     _set!(p, "pairIndex", pos)
     _set!(p, "pairCount", count)
+    # what the Test and Run buttons act on, whatever the pair bar steps through
+    _set!(p, "testPair", Controllers._representative_pair(wf))
+    _set!(p, "recordingPairs", npairs(wf))
     problem = workflow_problem(wf)
     _set!(p, "analysisProblem", problem === nothing ? "" : problem)
 
@@ -535,7 +538,6 @@ function refresh!(p::Presenter)
     _set!(p, "passesSummary", passes_summary(pe))
     _set!(p, "correlation", String(option_value(pe, :correlation)))
     _set!(p, "subpixel", String(option_value(pe, :subpixel)))
-    _set!(p, "accuracy", option_value(pe, :accuracy))
     _set!(p, "padding", option_value(pe, :padding))
     _set!(p, "apodization", option_value(pe, :apodization))
     _set!(p, "imageInterpolation", String(option_value(pe, :image_interpolation)))
@@ -559,7 +561,6 @@ function refresh!(p::Presenter)
     _set!(p, "testStatus", t.status[])
     _set!(p, "testLines", s === nothing ? "" : join(summary_lines(s; previous = t.previous[]), "\n"))
     _set!(p, "testStale", s !== nothing && test_stale(wf))
-    _set!(p, "testPair", t.pair[])
     _set!(p, "testShowVectors", t.show_vectors[])
     _set!(p, "testHeading", _test_heading(t))
 
@@ -577,14 +578,11 @@ function refresh!(p::Presenter)
     if ex !== nothing
         res = current_result(ex)
         fields = available_fields(res)
-        _set!(p, "resultFrame", ex.frame[])
-        _set!(p, "resultFrames", nframes(ex))
         # newline-separated: labels such as "|velocity|" contain "|"
         _set!(p, "resultFieldKeys", join(String.(fields), "\n"))
         _set!(p, "resultFieldLabels", join([field_label(res, f) for f in fields], "\n"))
         _set!(p, "resultField", String(ex.field[]))
         _set!(p, "resultFieldLabel", field_label(res, ex.field[]))
-        _set!(p, "resultColorMode", String(ex.color_mode[]))
         scale_mode = color_scale_mode(ex)
         _set!(p, "resultColorScale", String(scale_mode))
         if scale_mode === :absolute

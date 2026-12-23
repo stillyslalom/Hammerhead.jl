@@ -34,6 +34,9 @@ export function paneShortcut(stroke: KeyStroke): Pane | null {
   return ({ b: "left", i: "right", j: "bottom" } as Record<string, Pane>)[stroke.key.toLowerCase()] ?? null;
 }
 
+/** The height of the tab strips in pixels (`styles.css`), and the size of a collapsed pane. */
+const HEADER = 28;
+
 /** The step through the recording that a key makes: a pair back or forward, or frame A or B. */
 export function recordingKey(stroke: KeyStroke): { pair: -1 | 1 } | { frame: "a" | "b" } | null {
   if (stroke.altKey || stroke.ctrlKey || stroke.metaKey) return null;
@@ -81,9 +84,9 @@ export function buildDefaultLayout(api: DockviewApi): void {
   api.addPanel({ id: "image", component: "image", title: "Image", renderer: "always" });
   api.addPanel({ id: "results", component: "results", title: "Results", renderer: "always", inactive: true, position: { referencePanel: "image", direction: "within" } });
   const groups = {
-    left: api.addEdgeGroup("left", { id: "left", initialSize: 215, minimumSize: 170 }),
-    right: api.addEdgeGroup("right", { id: "right", initialSize: 365, minimumSize: 320 }),
-    bottom: api.addEdgeGroup("bottom", { id: "bottom", initialSize: 200, minimumSize: 110, collapsed: true }),
+    left: api.addEdgeGroup("left", { id: "left", initialSize: 215, minimumSize: 170, collapsedSize: HEADER }),
+    right: api.addEdgeGroup("right", { id: "right", initialSize: 365, minimumSize: 320, collapsedSize: HEADER }),
+    bottom: api.addEdgeGroup("bottom", { id: "bottom", initialSize: 200, minimumSize: 110, collapsedSize: HEADER, collapsed: true }),
   };
   for (const { id, title, place } of PANELS) {
     if (place === "center") continue;

@@ -9,7 +9,7 @@ export function TestPanel() {
   return (
     <div className="inspector output">
       <Buttons>
-        <Button text={testText(app.mode, app.pairIndex)} primary disabled={app.testRunning || app.analysisProblem !== ""} onClick={test} />
+        <Button text={testText(app.mode, app.testPair)} primary disabled={app.testRunning || app.analysisProblem !== ""} onClick={test} />
         {app.testHeading !== "" && <strong className={app.testStale ? "warning-text" : undefined}>{app.testStale ? `${app.testHeading}, out of date: test again` : app.testHeading}</strong>}
       </Buttons>
       {!app.testRunning && <Note text={app.analysisProblem} tone="warning" />}

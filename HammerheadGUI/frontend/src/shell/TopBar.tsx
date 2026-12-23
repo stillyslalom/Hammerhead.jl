@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useHost } from "../host";
 import type { Commands } from "../protocol";
 import { useApp, useCall, useSession } from "../session/session";
+import { frameRateText, measureFrameRate } from "../viewer/frameRate";
 import { planes } from "../viewer/usePlane";
 import { OPEN_CALIBRATION, OPEN_RESULTS, OPEN_SETTINGS, SAVE_CALIBRATION, SAVE_RESULTS, SAVE_SETTINGS, openFrames, useChooseFile, type FileRequest } from "./files";
 import { editingText } from "./layout";
@@ -54,13 +55,38 @@ export function useRun(): () => void {
   };
 }
 
+const KEYS = [
+  "Left and right arrow: previous and next pair or result",
+  "A and B: frame A and frame B",
+  "Ctrl+Enter: test the settings on the pair",
+  "Ctrl+B, Ctrl+I, Ctrl+J: collapse or open the left, right, and bottom pane",
+  "Ctrl+O, Ctrl+S: open and save settings",
+  "",
+  "In a viewer:",
+  "Wheel: zoom at the pointer",
+  "Drag: move the view",
+  "Shift+drag: zoom to a box",
+  "F: show the whole picture",
+  "Backspace, Escape, Delete: undo a point, cancel the drawing, remove the selection",
+].join("\n");
+
 const MENUS = ["File", "View"] as const;
 
 function useMenus(resetLayout: () => void): (menu: (typeof MENUS)[number]) => readonly MenuItem[] {
   const session = useSession();
   const host = useHost();
   const choose = useChooseFile();
+  const overlays = useOverlays();
   const { showPanel, showInspector } = usePickPanes();
+  const measure = () => {
+    const { properties } = session.store.getState();
+    const pane = properties.viewerPane === "results" ? "results" : "image";
+    const plane = planes[pane];
+    if (plane === undefined) return;
+    void measureFrameRate(plane).then((times) =>
+      overlays.confirm({ title: "Frame rate", text: frameRateText(times, `${pane === "image" ? "Image" : "Results"} viewer, ${plane.renderer.contents}`, plane.renderer.device), acceptText: "Close" }),
+    );
+  };
   const withPath = (request: FileRequest, command: PathCommand) => () => choose(request, (paths) => session.call(command as "hh_open_settings", paths.join("\n")));
   const savePicture = (pane: "image" | "results") => () => void planes[pane]?.picture().then((picture) => host.savePicture(picture, `hammerhead-${pane}.png`));
   return (menu) => {
@@ -107,6 +133,9 @@ function useMenus(resetLayout: () => void): (menu: (typeof MENUS)[number]) => re
       null,
       { text: "Show the whole picture", shortcut: "F", run: () => session.call("hh_reset_view") },
       { text: "Reset the layout", run: resetLayout },
+      null,
+      { text: "Keyboard and mouse…", run: () => overlays.confirm({ title: "Keyboard and mouse", text: KEYS, acceptText: "Close" }) },
+      { text: "Measure the frame rate", run: measure },
     ];
   };
 }
@@ -167,7 +196,7 @@ export function TopBar({ resetLayout }: { resetLayout: () => void }) {
       <span className="top-title">{app.title}</span>
       <button type="button" title={problem || `${TEST_TIPS[app.mode] ?? "Run the settings on the representative pair, exactly as the batch will"} (Ctrl+Enter)`} disabled={app.testRunning || problem !== ""} onClick={test}>
         {app.testRunning && <span className="spinner" aria-hidden="true" />}
-        {testText(app.mode, app.pairIndex)}
+        {testText(app.mode, app.testPair)}
       </button>
       {app.runRunning ? (
         <>
@@ -181,7 +210,7 @@ export function TopBar({ resetLayout }: { resetLayout: () => void }) {
         </>
       ) : (
         <button type="button" className="primary" title={problem || "Process the whole recording with the current settings"} disabled={problem !== ""} onClick={run}>
-          {runText(app.mode, app.pairCount, app.frameCount)}
+          {runText(app.mode, app.recordingPairs, app.frameCount)}
         </button>
       )}
     </nav>

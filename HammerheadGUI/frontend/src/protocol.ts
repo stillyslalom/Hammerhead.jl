@@ -67,7 +67,6 @@ export interface RowModels {
 export type ModelName = keyof RowModels;
 
 export interface Properties {
-  accuracy: boolean;
   analysisProblem: string;
   apodization: boolean;
   autoContrast: boolean;
@@ -191,17 +190,15 @@ export interface Properties {
   ptvUodEpsilon: string;
   ptvUodNeighbors: string;
   ptvUodThreshold: string;
+  recordingPairs: number;
   replaceOutliers: boolean;
   resultColorHigh: string;
   resultColorLow: string;
-  resultColorMode: string;
   resultColorScale: string;
   resultField: string;
   resultFieldKeys: string;
   resultFieldLabel: string;
   resultFieldLabels: string;
-  resultFrame: number;
-  resultFrames: number;
   resultHasScale: boolean;
   resultIncludeFlagged: boolean;
   resultIsPlanar: boolean;

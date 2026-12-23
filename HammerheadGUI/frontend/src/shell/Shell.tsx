@@ -133,6 +133,7 @@ export function Shell({ onDock, resets }: { onDock: (api: DockviewApi) => void; 
       components={COMPONENTS}
       defaultTabComponent={Tab}
       rightHeaderActionsComponent={PaneActions}
+      disableTabsOverflowList
       onReady={onReady}
       getAnnouncement={() => (quiet.current ? null : undefined)}
     />

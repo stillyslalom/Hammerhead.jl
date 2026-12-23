@@ -112,7 +112,12 @@ export class Plane {
     this.layout();
   }
 
-  /** The view for a test or a benchmark, and its change. */
+  /** Whether the view shows the whole picture and follows the pane's size. */
+  get fitted(): boolean {
+    return !this.moved;
+  }
+
+  /** The view for a test or a measurement, and its change. */
   get current(): View | null {
     return this.view;
   }
