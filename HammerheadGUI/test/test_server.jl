@@ -140,11 +140,7 @@ end
 
     @testset "The precompile workload" begin
         # its commands still exist and are accepted, since a rejected one compiles little
-        images = Any[rand(Float32, 64, 64) for _ in 1:4]
-        wf = PlanarWorkflow(files = images)
-        fill_preset!(wf.passes, :low)
-        @test_logs min_level = Base.CoreLogging.Error HammerheadGUI.Sessions._session_workload(
-            wf, HammerheadGUI.Sessions._WORKLOAD_COMMANDS)
+        wf = @test_logs min_level = Base.CoreLogging.Error HammerheadGUI.Sessions._planar_workload()
         @test wf.test.result[] !== nothing && length(wf.run.completed[]) == 2
         @test wf.viewer[].tool === :mask && wf.viewer[].pane === :results
     end
