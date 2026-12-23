@@ -1037,6 +1037,8 @@ const r_track = TrackingResult(
 
     include("test_viewer.jl")
     include("test_presenter.jl")
+    include("test_viewer_layers.jl")
+    include("test_server.jl")
     include("test_planar_workflow.jl")
     include("test_prepare.jl")
     include("test_stereo_workflow.jl")

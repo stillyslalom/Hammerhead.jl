@@ -48,6 +48,7 @@ include("controllers/stereo_calibration.jl")
 include("controllers/stereo_workflow.jl")
 include("controllers/prepare_workflow.jl")
 include("controllers/viewer_content.jl")       # the picture and overlays to draw
+include("controllers/viewer_layers.jl")        # the same as numbered layers for a renderer
 include("controllers/recording_type.jl")
 
 export ResultExplorer, nframes, current_result, set_frame!, push_result!,
@@ -89,8 +90,11 @@ export PrepareState, PREPARE_PAGES, set_prepare_page!, canvas_click!, canvas_alt
        canvas_key!, edit_step_option!, estimate_background!, edit_roi!, edit_scale!,
        set_scale_field!, clear_scale!, load_mask_file!, save_mask_file, background_note,
        load_ruler!, clear_ruler!, passes_probe_available
-export VIEW_MODES, ViewerState, set_viewer!, step_viewer, viewer_images, viewer_tools, viewer_vector_sources,
+export VIEW_MODES, ViewerState, set_viewer!, free_viewer!, step_viewer, viewer_images, viewer_tools, viewer_vector_sources,
        viewer_image, viewer_result, viewer_arrows, viewer_windows, viewer_particles, grid_vector_data
+export VIEWER_LAYERS, ViewerLayers, update_layers!, layer_revision, viewer_layer, set_layers_workflow!,
+       image_pyramid, image_tile, image_limits, residual_gain, viewer_readout, results_readout,
+       TILE_SIZE, EMPTY_VALUE, MARKER_SHAPES
 export AbstractWorkflow, workflow_steps, prepare_pages, workflow_problem, frame_masks_problem,
        representative_mask, run_stale, GPU_BACKENDS, gpu_packages, use_gpu!, set_backend!, gpu_problem,
        RECORDING_TYPES, recording_type, new_workflow, unsaved_work, switch_question
@@ -131,6 +135,33 @@ end # module Presenters
 
 using .Presenters
 
+# The web window: a local server for the presenter and the built page.
+module Sessions
+
+using Hammerhead
+using HTTP: HTTP
+using JSON: JSON
+using Random: Random
+using Sockets: Sockets
+using ..Controllers
+using ..Controllers: Controllers
+using ..Presenters
+using ..Presenters: Presenters
+
+include("server/protocol.jl")
+include("server/buffers.jl")
+include("server/files.jl")
+include("server/server.jl")
+include("server/typescript.jl")
+include("server/app.jl")
+
+export SessionServer, serve_session, browser_window, workflow, page_url, window_page,
+       write_typescript_protocol
+
+end # module Sessions
+
+using .Sessions
+
 export ResultExplorer, result_explorer, result_explorer!, set_view_mode!, VIEW_MODES,
        nframes, current_result, set_frame!, push_result!,
        available_fields, field_values, set_field!,
@@ -153,6 +184,7 @@ export hammerhead, PlanarWorkflow, planar_window, workflow_recipe, test_pair!, s
 export StereoWorkflow, StereoCalibration, stereo_window, fit_calibration!, start_selfcal!,
        open_calibration!, save_calibration_file, set_separate_preprocessing!,
        apply_selfcal!
+export browser_window, serve_session, SessionServer, workflow, page_url, window_page
 
 include("views/widgets.jl")
 include("views/result_explorer.jl")
@@ -269,6 +301,13 @@ include_dependency(joinpath(@__DIR__, "qt", "precompile_statements.jl"))
 
         # First render of a Qt canvas (needs a GL context, so traced instead).
         _precompile_traced(joinpath(@__DIR__, "qt", "precompile_statements.jl"))
+    end
+end
+
+# The `hammerhead` command (`[apps.hammerhead]`, or `julia -m HammerheadGUI`).
+@static if isdefined(Base, Symbol("@main"))         # Julia 1.11; Pkg apps need 1.12
+    function (@main)(args)
+        return Sessions._main(args)
     end
 end
 

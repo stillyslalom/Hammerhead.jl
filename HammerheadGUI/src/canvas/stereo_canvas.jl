@@ -166,7 +166,7 @@ function _draw_frame!(c::StereoCanvas, wf::StereoWorkflow)
     else
         nr, nc = size(img)
         _update!(c.frame, 1:nc, 1:nr, Float32.(permutedims(img));
-                 colorrange = _frame_colorrange(img, c.contrast[]))
+                 colorrange = Controllers.image_limits(img, c.contrast[]))
         # new frame dimensions or space: show the whole frame (keep the zoom
         # otherwise). Explicit limits: the heatmap's new data applies only at
         # render time, so its data limits would still be the old frame's.
@@ -220,15 +220,6 @@ function _draw_prepare!(c::StereoCanvas, wf::StereoWorkflow)
     return c
 end
 
-# A 1-2-5 magnification that draws the largest residual about `target` px long.
-function _residual_gain(maxerr::Real, target::Real)
-    (isfinite(maxerr) && maxerr > 0) || return 1.0
-    g = target / maxerr
-    e = floor(log10(g))
-    m = g / 10^e
-    return (m >= 5 ? 5 : m >= 2 ? 2 : 1) * 10^e
-end
-
 # Detected dots (colored by reprojection error once fitted), fiducial
 # markers, and the residual arrows of the shown plate.
 function _draw_calibration!(c::StereoCanvas, wf::StereoWorkflow)
@@ -252,7 +243,7 @@ function _draw_calibration!(c::StereoCanvas, wf::StereoWorkflow)
             errs = Float32[hypot(r...) for r in res.residuals]
             emax = maximum(errs; init = 0.0f0)
             sz = size(cr.images[cr.plane[]])
-            gain = _residual_gain(emax, 0.04 * maximum(sz))
+            gain = residual_gain(emax, 0.04 * maximum(sz))
             c.residual_gain[] = gain
             segs = Point2f[]
             for (p, r) in zip(res.pixels, res.residuals)

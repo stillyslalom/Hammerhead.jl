@@ -22,6 +22,12 @@
   without Makie or Qt. The `hh_*` commands moved there from `HammerheadGUI`.
 - `VIEW_MODES` and `grid_vector_data` are now defined in
   `HammerheadGUI.Controllers`.
+- Frames chosen in a file dialog are listed in numeric order: `f9.tif` comes before
+  `f10.tif`. They were sorted as text, which mispaired recordings whose frame
+  numbers have no leading zeros.
+- A session server holds a workflow for local clients (`serve_session`), as the
+  first part of the web window that will replace the Qt window. It needs HTTP.jl
+  and JSON.jl.
 
 ## Hammerhead 0.2.1 and HammerheadGUI 0.3.0 (2026-10-04)
 

@@ -2,7 +2,8 @@
 # open step. `wf.viewer` holds one immutable `ViewerState`, so a change of
 # several fields reaches the listeners as one update. The wizard window derives
 # the state from its step (`step_viewer`, applied by `_follow_steps!`); a window
-# with its own tool palette and layer toggles calls `set_viewer!` instead.
+# with its own tool palette and layer toggles calls `free_viewer!` and then sets
+# the state with `set_viewer!`.
 # viewer_content.jl turns the state into the image, vectors, and window outlines
 # to draw.
 
@@ -113,10 +114,29 @@ Calibration page) in the step-by-step window.
 """
 function step_viewer end
 
+"""
+    free_viewer!(wf::AbstractWorkflow)
+
+Stop the open step from setting the viewer (`wf.viewer_follows_steps[] = false`)
+and show what suits a window with its own viewer controls: the frame, dewarped
+in a stereo workflow once it can be, with the pair test's vectors and the
+detection preview over it.
+"""
+function free_viewer!(wf::AbstractWorkflow)
+    wf.viewer_follows_steps[] = false
+    image = :dewarped in viewer_images(wf) ? :dewarped : :frame
+    return set_viewer!(wf; pane = :image, image, tool = :none, vectors = :test, windows = false, particles = true)
+end
+
 # The wizard's rule: a change of the step or of a sub-page sets the viewer.
 # This is the only place where the step decides what the viewer does.
 function _follow_steps!(wf::AbstractWorkflow, sources...)
-    follow = (_...) -> (s = step_viewer(wf); s === wf.viewer[] || (wf.viewer[] = s); nothing)
+    function follow(_...)
+        wf.viewer_follows_steps[] || return
+        s = step_viewer(wf)
+        s === wf.viewer[] || (wf.viewer[] = s)
+        return
+    end
     onany(follow, wf.step, wf.prepare.page, wf.prepare.show_processed, sources...)
     follow()
     return wf

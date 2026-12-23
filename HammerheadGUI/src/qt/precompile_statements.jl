@@ -702,7 +702,7 @@ precompile(Tuple{typeof(HammerheadGUI.Controllers.cancel_run!), HammerheadGUI.Co
 precompile(Tuple{typeof(HammerheadGUI.Controllers.cancel_run!), HammerheadGUI.Controllers.StereoWorkflow})
 precompile(Tuple{typeof(HammerheadGUI.Controllers.test_brief), NamedTuple{(:kind, :particles_a, :particles_b, :matches, :valid, :flagged, :valid_fraction, :match_fraction, :displacement, :residual, :search_radius, :predictor, :seconds), Tuple{Symbol, Int64, Int64, Int64, Int64, Int64, Float64, Float64, Float64, Float64, Float64, Symbol, Float64}}})
 precompile(Tuple{typeof(HammerheadGUI.Controllers.test_summary), Hammerhead.PTVResult{Float64}, Hammerhead.PIVRecipe, Float64})
-precompile(Tuple{typeof(HammerheadGUI._frame_colorrange), Array{Float64, 2}, Bool})
+precompile(Tuple{typeof(HammerheadGUI.Controllers.image_limits), Array{Float64, 2}, Bool})
 precompile(Tuple{typeof(HammerheadGUI._profile_limits!), Makie.Axis, NamedTuple{(:s, :values, :xlabel, :ylabel), Tuple{Array{Float64, 1}, Array{Float64, 1}, String, String}}})
 precompile(Tuple{typeof(HammerheadGUI._set_arrows!), Makie.Plot{Makie.linesegments, Tuple{Array{GeometryBasics.Point{2, Float32}, 1}}}, Makie.Plot{Makie.scatter, Tuple{Array{GeometryBasics.Point{2, Float32}, 1}}}, NamedTuple{(:x, :y, :u, :v, :outlier), Tuple{Array{Float64, 1}, Array{Float64, 1}, Array{Float64, 1}, Array{Float64, 1}, Array{Bool, 1}}}, Float64})
 precompile(Tuple{typeof(HammerheadGUI._set_window_icon), String})

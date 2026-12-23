@@ -66,6 +66,7 @@ struct StereoWorkflow <: AbstractWorkflow
     run::RunState
     step::Observable{Symbol}
     viewer::Observable{ViewerState}
+    viewer_follows_steps::Base.RefValue{Bool}
     preprocessing::Observable{Union{Vector{PreprocessStep},NTuple{2,Vector{PreprocessStep}}}}
     mask::Observable{Union{Nothing,BitMatrix}}
     scale::Observable{Union{Nothing,PhysicalScale}}
@@ -91,7 +92,7 @@ function StereoWorkflow(; files1 = Any[], files2 = Any[], pair_mode::Symbol = :p
     fs2 = FrameSet(; files = files2, pair_mode, spawn, deliver = deliver_ref)
     cal = StereoCalibration(; runner)
     wf = StereoWorkflow(fs1, fs2, Observable(1), cal, PrepareState(; runner), PassesEditor(),
-                        PairTest(), RunState(), Observable(:images), Observable(ViewerState()),
+                        PairTest(), RunState(), Observable(:images), Observable(ViewerState()), Ref(true),
                         Observable{Union{Vector{PreprocessStep},NTuple{2,Vector{PreprocessStep}}}}(PreprocessStep[]),
                         Observable{Union{Nothing,BitMatrix}}(nothing),
                         Observable{Union{Nothing,PhysicalScale}}(nothing),

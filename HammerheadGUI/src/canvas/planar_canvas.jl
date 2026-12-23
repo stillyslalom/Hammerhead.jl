@@ -227,28 +227,6 @@ function set_contrast!(c, wf::AbstractWorkflow, auto::Bool)
     return c
 end
 
-# The heatmap's color range for a frame: its extrema, or the 0.5–99.5 %
-# band of a subsample (auto contrast).
-function _frame_colorrange(img::AbstractMatrix, auto::Bool)
-    if !auto
-        lo, hi = Inf32, -Inf32
-        for v in img
-            isfinite(v) && ((lo, hi) = (min(lo, v), max(hi, v)))
-        end
-    else
-        stride = max(1, length(img) ÷ 250_000)
-        vals = Float32[img[k] for k in 1:stride:length(img) if isfinite(img[k])]
-        isempty(vals) && return (0.0f0, 1.0f0)
-        sort!(vals)
-        n = length(vals)
-        lo, hi = vals[clamp(round(Int, 0.005 * (n - 1)) + 1, 1, n)],
-                 vals[clamp(round(Int, 0.995 * (n - 1)) + 1, 1, n)]
-    end
-    isfinite(lo) || return (0.0f0, 1.0f0)
-    hi > lo || (hi = lo + 1)
-    return (Float32(lo), Float32(hi))
-end
-
 # A failing gesture reports in the status line instead of breaking Makie's
 # event handling.
 function _gesture(f, wf::AbstractWorkflow)
@@ -272,7 +250,7 @@ function _draw_frame!(c::PlanarCanvas, wf::PlanarWorkflow)
     else
         nr, nc = size(img)
         _update!(c.frame, 1:nc, 1:nr, Float32.(permutedims(img));
-                 colorrange = _frame_colorrange(img, c.contrast[]))
+                 colorrange = Controllers.image_limits(img, c.contrast[]))
         # new frame dimensions: show the whole frame (keep the zoom otherwise);
         # explicit limits, as the heatmap's new data applies only at render time
         if size(img) != c.frame_size[]
