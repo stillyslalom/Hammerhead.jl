@@ -45,7 +45,7 @@ address to open in another browser. With `browser = false` the page is not
 opened. A missing page throws an `ArgumentError`.
 
 The web window is under development and will replace the Qt window that
-[`hammerhead`](@ref) opens.
+[`hammerhead`](@ref HammerheadGUI.hammerhead) opens.
 """
 function browser_window(wf::AbstractWorkflow = PlanarWorkflow(); port::Integer = 0, browser::Bool = true)
     page = window_page()

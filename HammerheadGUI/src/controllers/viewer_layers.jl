@@ -369,6 +369,12 @@ function set_layers_workflow!(l::ViewerLayers, wf::AbstractWorkflow)
     return l
 end
 
+"""
+    layer_revision(l::ViewerLayers, name::Symbol) -> Int
+
+The revision of a layer. It increases when [`update_layers!`](@ref) finds that the layer's
+content changed, so a client requests a layer again only for a new number.
+"""
 layer_revision(l::ViewerLayers, name::Symbol) = l.revisions[name]
 
 _image_loading(wf::PlanarWorkflow) = current_pair(wf.frames) !== nothing && pair_loading(wf.frames)
