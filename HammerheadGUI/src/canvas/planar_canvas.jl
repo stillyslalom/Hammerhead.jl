@@ -103,15 +103,15 @@ function planar_canvas(wf::PlanarWorkflow)
     fs, ps = wf.frames, wf.prepare
     pp = ps.preview
     onany((_...) -> _draw_frame!(c, wf), fs.files, fs.pair_mode, fs.pair, fs.shown, fs.loaded,
-          wf.step, ps.page, ps.show_processed, pp.processed, ps.ruler)
+          wf.viewer, pp.processed, ps.ruler)
     fm = wf.frame_masks
     onany((_...) -> _draw_geometry!(c, wf), wf.mask, wf.roi, fm.files, fm.loaded, fs.pair)
-    onany((_...) -> _draw_boxes!(c, wf), wf.step, wf.passes.passes, wf.passes.mode,
+    onany((_...) -> _draw_boxes!(c, wf), wf.viewer, wf.passes.passes, wf.passes.mode,
           wf.particles.predictor, fs.files, fs.pair, wf.roi)
-    onany((_...) -> _draw_vectors!(c, wf), wf.step, wf.test.result, wf.test.show_vectors,
+    onany((_...) -> _draw_vectors!(c, wf), wf.viewer, wf.test.result, wf.test.show_vectors,
           wf.run.completed)
-    onany((_...) -> _draw_prepare!(c, wf), wf.step, ps.revision)
-    onany((_...) -> _draw_particles!(c, wf), wf.step, wf.passes.mode, wf.particles.detected)
+    onany((_...) -> _draw_prepare!(c, wf), wf.viewer, ps.revision)
+    onany((_...) -> _draw_particles!(c, wf), wf.viewer, wf.passes.mode, wf.particles.detected)
     _register_gestures!(c, wf)
     _draw_frame!(c, wf)
     _draw_geometry!(c, wf)
@@ -121,11 +121,10 @@ function planar_canvas(wf::PlanarWorkflow)
     return c
 end
 
-# The detection preview: on the Passes step of a particle mode, a circle the
-# size of each particle detected on the shown frame.
+# The detection preview: a circle the size of each particle detected on the
+# shown frame.
 function _draw_particles!(c::PlanarCanvas, wf::PlanarWorkflow)
-    p = wf.step[] === :passes && Controllers._particle_mode(wf.passes.mode[]) ?
-        wf.particles.detected[] : nothing
+    p = viewer_particles(wf)
     if p === nothing || length(p) == 0
         _update!(c.particles, _NOPOINT; markersize = [1.0f0])
     else
@@ -168,14 +167,6 @@ function _register_workflow_gestures!(ax::Axis, fig::Figure, wf::AbstractWorkflo
     end
     return ax
 end
-
-"""
-View modes of the window's viewers, chosen in the viewer toolbar: `:edit`
-(clicks work on the open step — probe, mask, profile …; left-drag zooms to a
-box, right-drag pans), `:zoom` (drag a box to zoom; clicks do not edit), and
-`:pan` (left-drag pans).
-"""
-const VIEW_MODES = (:edit, :zoom, :pan)
 
 """
     set_view_mode!(ax::Axis, mode::Symbol, gesture::Symbol)
@@ -269,25 +260,8 @@ function _gesture(f, wf::AbstractWorkflow)
     end
 end
 
-# The frame the canvas shows: the processed preview on the Prepare step's
-# Preprocess page when selected, otherwise the raw frame.
-function _canvas_image(wf::PlanarWorkflow)
-    ps, fs = wf.prepare, wf.frames
-    if wf.step[] === :prepare && ps.page[] === :preprocess && ps.show_processed[]
-        pp = ps.preview
-        img = fs.shown[] === :a ? pp.processed[] : pp.processed2[]
-        img === nothing || return img
-    end
-    wf.step[] === :prepare && ps.page[] === :scale && ps.ruler[] !== nothing && return ps.ruler[]
-    return try
-        shown_image(fs)
-    catch
-        nothing
-    end
-end
-
 function _draw_frame!(c::PlanarCanvas, wf::PlanarWorkflow)
-    img = _canvas_image(wf)
+    img = viewer_image(wf).image
     # while the pair loads on a worker, keep showing the previous frame
     img === nothing && current_pair(wf.frames) !== nothing && pair_loading(wf.frames) && return c
     img === c.shown[] && return c
@@ -318,19 +292,17 @@ function _closed_ring(p)
     return push!(pts, pts[1], Point2f(NaN, NaN))
 end
 
-# Editing overlays of the Prepare step's open sub-page (NaN placeholders on
-# every other page and step).
+# Editing overlays of the viewer's tool (NaN placeholders for the others).
 function _draw_prepare!(c::PlanarCanvas, wf::PlanarWorkflow)
-    ps = wf.prepare
-    page = wf.step[] === :prepare ? ps.page[] : :none
-    _draw_mask_editor!(c.polygons, c.active_line, c.active_points, page === :mask ? ps.mask[] : nothing)
+    ps, tool = wf.prepare, wf.viewer[].tool
+    _draw_mask_editor!(c.polygons, c.active_line, c.active_points, tool === :mask ? ps.mask[] : nothing)
 
     ed = ps.roi[]
-    corner = page === :roi && ed !== nothing ? ed.anchor[] : nothing
+    corner = tool === :roi && ed !== nothing ? ed.anchor[] : nothing
     _update!(c.roi_corner, corner === nothing ? _NOPOINT : [Point2f(corner...)])
 
     st = ps.scale[]
-    pts = page === :scale && st !== nothing ? [Point2f(p...) for p in st.points[]] : Point2f[]
+    pts = tool === :scale && st !== nothing ? [Point2f(p...) for p in st.points[]] : Point2f[]
     _update!(c.scale_points, isempty(pts) ? _NOPOINT : pts)
     if length(pts) == 2
         d = pixel_distance(st)
@@ -342,8 +314,7 @@ function _draw_prepare!(c::PlanarCanvas, wf::PlanarWorkflow)
         _update!(c.scale_label, _NOPOINT; text = [""])
     end
 
-    probe = page === :preprocess || (wf.step[] === :passes && passes_probe_available(wf))
-    _draw_probe!(c.probe_box, probe ? ps.preview : nothing, c.frame_size[])
+    _draw_probe!(c.probe_box, Controllers._probe_shown(wf) ? ps.preview : nothing, c.frame_size[])
     c.dirty[] = true
     return c
 end
@@ -413,34 +384,20 @@ function _draw_raster!(hm, m)
     return
 end
 
-# Interrogation-window outlines for each distinct pass size, centered on the
-# analysis region, so the user can judge them against the particle images.
+# Interrogation-window outlines, so the user can judge them against the
+# particle images.
 function _draw_boxes!(c::PlanarCanvas, wf::PlanarWorkflow)
-    sz = c.frame_size[]
-    center = nothing
-    piv_windows = !Controllers._particle_mode(wf.passes.mode[]) || wf.particles.predictor[] === :piv
-    if wf.step[] === :passes && sz !== nothing && piv_windows
-        roi = wf.roi[]
-        cy = roi === nothing ? (sz[1] + 1) / 2 : (first(roi.rows) + last(roi.rows)) / 2
-        cx = roi === nothing ? (sz[2] + 1) / 2 : (first(roi.cols) + last(roi.cols)) / 2
-        center = (cx, cy)
-    end
-    _draw_window_boxes!(c.boxes, c.box_labels, center === nothing ? () : wf.passes.passes[], center)
+    _draw_window_boxes!(c.boxes, c.box_labels, viewer_windows(wf, c.frame_size[]))
     c.dirty[] = true
     return c
 end
 
-# One outline per distinct window size of `passes`, centered on `center`
-# (no passes: placeholders).
-function _draw_window_boxes!(boxes, box_labels, passes, center)
+# One outline per window size of `viewer_windows`' data (none: placeholders).
+function _draw_window_boxes!(boxes, box_labels, windows)
     pts = Point2f[]; cols = RGBf[]; labels = String[]; label_pos = Point2f[]; label_cols = RGBf[]
-    seen = Int[]
-    for p in passes
-        cx, cy = center
-        w = p.window_size[1]
-        w in seen && continue
-        push!(seen, w)
-        col = BOX_COLORS[mod1(length(seen), length(BOX_COLORS))]
+    cx, cy = windows.center
+    for (k, w) in enumerate(windows.sizes)
+        col = BOX_COLORS[mod1(k, length(BOX_COLORS))]
         h = w / 2
         append!(pts, Point2f[(cx - h, cy - h), (cx + h, cy - h), (cx + h, cy + h),
                              (cx - h, cy + h), (cx - h, cy - h), (NaN, NaN)])
@@ -457,19 +414,11 @@ function _draw_window_boxes!(boxes, box_labels, passes, center)
     return
 end
 
-# The result the viewer draws: the pair test's on Passes (unless hidden), the
-# latest finished pair's on Run.
-function _shown_vectors(wf)
-    wf.step[] === :passes && return wf.test.show_vectors[] ? wf.test.result[] : nothing
-    wf.step[] === :run && !isempty(wf.run.completed[]) && return last(wf.run.completed[])
-    return nothing
-end
-
 # Vectors of the shown result: arrows for PIV and PTV results, polylines for
 # tracks.
 function _draw_vectors!(c::PlanarCanvas, wf::PlanarWorkflow)
-    r = _shown_vectors(wf)
-    _update_arrows!(c.shafts, c.heads, r)
+    r, d = viewer_result(wf), viewer_arrows(wf)
+    _set_arrows!(c.shafts, c.heads, d, d === nothing ? 1.0 : d.scale)
     if r isa TrackingResult && !isempty(r.trajectories)
         pts = Point2f[]
         for t in r.trajectories

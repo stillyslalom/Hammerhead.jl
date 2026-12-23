@@ -14,6 +14,14 @@
 - The window draws again with current dependencies. With Makie 0.24.17 the results
   viewer failed on its first field, which also stopped the package from
   precompiling, and with GLFW 4 the image viewer failed on its first frame.
+- What the image viewer shows and what a click in it does no longer depend on the
+  open step in the controllers: `wf.viewer` holds a `ViewerState`, and
+  `Controllers.set_viewer!(wf; tool, image, vectors, windows, particles, pane)`
+  changes it. The window still sets it from the step, so it behaves as before.
+- `HammerheadGUI.Presenters` holds what the window shows and the commands it runs,
+  without Makie or Qt. The `hh_*` commands moved there from `HammerheadGUI`.
+- `VIEW_MODES` and `grid_vector_data` are now defined in
+  `HammerheadGUI.Controllers`.
 
 ## Hammerhead 0.2.1 and HammerheadGUI 0.3.0 (2026-10-04)
 

@@ -14,7 +14,9 @@ tasks, or [Run stereo PIV in the GUI](../howto/gui_stereo.md) for stereo.
 The stereo calibration and workflow controllers have their
 own [stereo reference](gui_stereo.md), and result browsing and interactive
 analysis a separate [result explorer reference](gui_results.md); the Prepare
-step's editors are in the [Prepare editors reference](gui_prepare.md).
+step's editors are in the [Prepare editors reference](gui_prepare.md). What
+the window shows and the commands it runs are in the
+[presenter reference](gui_presenter.md).
 
 ```@index
 Pages = ["gui.md"]
@@ -56,7 +58,7 @@ Canvas gestures are controller functions:
 [`canvas_click!`](@ref Controllers.canvas_click!),
 [`canvas_alt_click!`](@ref Controllers.canvas_alt_click!) and
 [`canvas_key!`](@ref Controllers.canvas_key!) route a click or key to the
-open Prepare page's editor, as the window does. With `wf.spawn[]` set (as a
+viewer's tool, as the window does. With `wf.spawn[]` set (as a
 window sets it), loading frames, previews, probes and background estimates
 run on worker tasks and hand their results to `wf.deliver[]`.
 

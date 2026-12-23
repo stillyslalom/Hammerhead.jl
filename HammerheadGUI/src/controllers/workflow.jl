@@ -26,7 +26,8 @@ Supertype of the workflow-window controllers, [`PlanarWorkflow`](@ref) and
 (`PrepareState`), `passes` (`PassesEditor`), `test` (`PairTest`), and `run`
 (`RunState`); the settings `preprocessing`, `mask`, `scale`,
 `predictor_smoothing`, and `mask_threshold`; `step` (the open step, one of
-[`workflow_steps`](@ref)); `saved`/`settings_path` (the last opened or saved
+[`workflow_steps`](@ref)); `viewer` (what the viewers show and what a click
+does, a [`ViewerState`](@ref)); `saved`/`settings_path` (the last opened or saved
 recipe); `explorer`/`results_path` (the Results step); `status`; and the
 background-job plumbing `deliver` and `spawn`.
 
@@ -301,13 +302,14 @@ cancel_run!(wf::AbstractWorkflow) = cancel_run!(wf.run)
 """
     pair_position(wf::AbstractWorkflow) -> (index, count)
 
-What the window's pair bar shows: on the Results step the result being
-viewed and the number of results (when results are open), otherwise the
-representative pair and the pair count. The two positions are independent.
+What the window's pair bar shows: when the results viewer is active
+(`wf.viewer[].pane`) and results are open, the shown result and the number of
+results, otherwise the representative pair and the pair count. The two
+positions are independent.
 """
 function pair_position(wf::AbstractWorkflow)
     ex = wf.explorer[]
-    wf.step[] === :results && ex !== nothing && return (ex.frame[], nframes(ex))
+    _results_active(wf) && return (ex.frame[], nframes(ex))
     return (_representative_pair(wf), npairs(wf))
 end
 
@@ -317,12 +319,12 @@ end
     step_pair!(wf::AbstractWorkflow, delta)
 
 Move the pair bar (see [`pair_position`](@ref)) to position `i`, or by
-`delta`: on the Results step this changes the result shown, elsewhere the
-representative pair.
+`delta`: with the results viewer active this changes the result shown,
+otherwise the representative pair.
 """
 function go_to_pair!(wf::AbstractWorkflow, i::Integer)
     ex = wf.explorer[]
-    if wf.step[] === :results && ex !== nothing
+    if _results_active(wf)
         set_frame!(ex, i)
     else
         select_pair!(_pair_target(wf), i)
@@ -438,13 +440,13 @@ end
 """
     switch_frame!(wf::AbstractWorkflow, which::Symbol)
 
-Show frame `:a` or `:b`: of the representative pair, or on the Results step
-of the particle image under the shown result.
+Show frame `:a` or `:b`: of the representative pair, or with the results
+viewer active, of the particle image under the shown result.
 """
 function switch_frame!(wf::AbstractWorkflow, which::Symbol)
     which in (:a, :b) || throw(ArgumentError("frame must be :a or :b, got :$which"))
     ex = wf.explorer[]
-    if wf.step[] === :results && ex !== nothing
+    if _results_active(wf)
         ex.image_frame[] == which || (ex.image_frame[] = which)
     else
         show_frame!(_pair_target(wf), which)

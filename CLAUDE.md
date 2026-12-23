@@ -41,6 +41,8 @@ julia --project=. -t 4 -e 'using Pkg; Pkg.test()'   # full suite
 julia --project=docs docs/make.jl                    # docs: executes all seven tutorials ("skipping deployment" warning is normal locally)
 julia --project=HammerheadGUI -e 'using Pkg; Pkg.test()'  # GUI tests (needs a GL context; CI wraps in xvfb-run)
 # opt-in Qt window test (own process, needs a display): set HAMMERHEADGUI_QT_TESTS=true
+#   without a display: xvfb-run with QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=1 QSG_RHI_BACKEND=opengl
+#   (QT_QPA_PLATFORM=offscreen passes too, but has no GL: the canvases stay black)
 julia --project=docs -t 4 docs/gui_screenshots.jl    # local only: regenerate docs/src/assets/gui_window/*.png, then look at them
 ```
 
@@ -94,7 +96,7 @@ Diátaxis layout under `docs/src/`: `tutorials/` (generated — do not edit),
   `reference/internals.md` catches all non-exported docstrings via
   `Public = false`. A page's HTML must stay under Documenter's 200 KiB
   `size_threshold` (the build fails above it): the GUI reference is split
-  into `reference/gui.md` (planar/shared), `gui_prepare.md`, `gui_stereo.md`,
+  into `reference/gui.md` (planar/shared), `gui_presenter.md`, `gui_prepare.md`, `gui_stereo.md`,
   `gui_results.md`.
 - Citations: DocumenterCitations with `docs/src/refs.bib` (authoryear
   style); cite as `[Wieneke2005](@cite)` / `[Wieneke2015](@citet)`. PDFs
@@ -405,18 +407,16 @@ Diátaxis layout under `docs/src/`: `tutorials/` (generated — do not edit),
 
 ## HammerheadGUI (HammerheadGUI/)
 
-**Workflow window (Qt; plan archived in `reference/archive/GUI_REDESIGN.md`):** `hammerhead()` is a Qt Quick
+**Workflow window (Qt; being replaced by a web view, plan in `reference/WEB_WINDOW.md`;
+Qt plan archived in `reference/archive/GUI_REDESIGN.md`):** `hammerhead()` is a Qt Quick
 app (QML.jl + QMLMakie) over framework-free controllers, holding one session
 at a time: a `PlanarWorkflow` or a `StereoWorkflow` (`recording_type`).
 Changing the type on Images (or opening other-type settings) replaces the
-session: `_request_switch` asks through `switchQuestion` (a QML Dialog opened
-from the tick) when `unsaved_work(wf)` is non-empty, then `_switch_session!`
-builds a fresh workflow + canvas and a new `WorkflowShell` that reuses the
-QML-bound objects (`base`: app map, item models, canvas host, results
-canvas) and replaces `_SHELL[]`; `_run_window` returns the final session.
-QML loads both types' pages, so the first shell seeds the other type's keys
-(`_seed_other_type!`, running its refresh hooks on a fresh session through a
-`WorkflowShell{W,Nothing}`). `PlanarWorkflow`
+session: `request_recording_type!` asks through `switchQuestion` (a QML Dialog opened
+from the tick) when `unsaved_work(wf)` is non-empty, then `replace_workflow!`
+puts a fresh workflow in the presenter and the shell builds its canvas;
+`_run_window` returns the final session. QML loads both types' pages, so a new
+presenter also sets the other type's keys from a fresh session of it. `PlanarWorkflow`
 (`controllers/planar_workflow.jl`) owns one controller per step — `FrameSet`
 (`frame_set.jl`), `PrepareState` (`prepare.jl`: Prepare sub-page + the four
 editors `PreprocessPreview`/`MaskEditor`/`ROIEditor`/`ScaleTool`, built for the
@@ -475,15 +475,20 @@ subtracts each camera's own background (switching to per-camera lists).
 The Calibration sub-page lives in the controller (`cal.page`); on
 `:selfcal` the canvas shows the dewarped frame under the selected pass's
 disparity map, with pass 1's arrow scale for every pass.
-`src/qt/shell.jl` bridges to QML (`src/qml/`, one page per step,
-`steps/prepare/*Pane.qml`) via one `JuliaPropertyMap` (`app`, written through
-an equality-guarded `_set!`) + item models (steps, passes, preprocessing
-rows), and `hh_*` callbacks that only change state and return. One
-`WorkflowShell{W,C}` serves both session types (`PlanarShell`/`StereoShell`
-= `WorkflowShell{PlanarWorkflow}`/`{StereoWorkflow}`, so hooks dispatch on
-the workflow alone); per-type hooks are `_connect_window!`, `_refresh_frames!`,
-`_refresh_region!`, `_refresh_window!` (stereo: calibration fields + the
-`plates1Model`/`plates2Model` lists, `qt/stereo_shell.jl`). QML shares
+`src/presenter/` (submodule `Presenters`, no Makie or Qt) holds what a window
+shows: `Presenter(wf)` has `shown` (properties by key) and `rows` (step, pass,
+preprocessing, and plate rows), written through an equality-guarded `_set!` and
+`_sync_rows!`, and reports each `Change` to its consumer. The `hh_*` commands
+(`presenter/commands.jl`) act on the calling task's presenter
+(`with_presenter`/`use_presenter!`), only change state, and return; they reach a
+consumer's viewers only through `viewer_command!`. Per-type hooks dispatch on
+`(p, wf)`: `_connect_window!`, `_refresh_frames!`, `_refresh_region!`,
+`_refresh_window!` (stereo: calibration fields and plate rows,
+`presenter/stereo.jl`). `replace_workflow!` swaps `p.wf` on a change of recording
+type. `src/qt/shell.jl` is one consumer: `WorkflowShell` passes changes on to one
+`JuliaPropertyMap` (`app`) and the item models of the QML pages (`src/qml/`, one
+page per step, `steps/prepare/*Pane.qml`) and owns the canvases.
+`test_presenter.jl` checks that QML uses only existing keys and commands. QML shares
 `WorkflowWindow.qml` (chrome, rail, canvas, pop-out, tick, dialogs; its
 children are the page stack); `HammerheadWindow.qml` lists every step's page
 (Images holds both variants) and binds the `stereo` flags of shared pages to
@@ -496,8 +501,13 @@ canvas flips `yreversed` off for `StereoPIVResult`s (world axes, +Y up).
 Gestures are controller functions: canvases register one Makie interaction
 that turns left/right clicks into `canvas_click!(wf, x, y)` /
 `canvas_alt_click!(wf)` (and keys into `canvas_key!`), consumed only when the
-controller used them, so drags still zoom/pan; dispatch is on step + Prepare
-page (probe, mask polygon, ROI corner, scale point). The results canvas sends
+controller used them, so drags still zoom/pan; dispatch is on the viewer's tool
+(`wf.viewer[].tool`: probe, mask polygon, ROI corner, scale point).
+`wf.viewer` (`controllers/viewer.jl`, a `ViewerState`: picture, tool, vectors,
+window outlines, detection preview, active pane) decides what the viewers show;
+`step_viewer`/`_follow_steps!` is the only place where the step sets it, and
+`viewer_image`/`viewer_arrows`/`viewer_windows` (`viewer_content.jl`) return what
+a canvas draws. New viewer content goes there, not in a canvas. The results canvas sends
 clicks to the explorer's tool (`click!`/`alt_click!`; Escape →
 `canvas_key!(::ResultExplorer, :escape)`). Tests and the docs tour drive the
 same calls.

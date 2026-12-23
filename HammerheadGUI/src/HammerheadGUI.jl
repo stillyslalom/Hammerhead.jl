@@ -41,11 +41,13 @@ include("controllers/particle_settings.jl")
 include("controllers/workflow_jobs.jl")
 include("controllers/prepare.jl")              # before the workflows (field type)
 include("controllers/workflow.jl")             # AbstractWorkflow + shared steps
+include("controllers/viewer.jl")               # what the viewers show, apart from the step
 include("controllers/compute.jl")
 include("controllers/planar_workflow.jl")
 include("controllers/stereo_calibration.jl")
 include("controllers/stereo_workflow.jl")
 include("controllers/prepare_workflow.jl")
+include("controllers/viewer_content.jl")       # the picture and overlays to draw
 include("controllers/recording_type.jl")
 
 export ResultExplorer, nframes, current_result, set_frame!, push_result!,
@@ -87,6 +89,8 @@ export PrepareState, PREPARE_PAGES, set_prepare_page!, canvas_click!, canvas_alt
        canvas_key!, edit_step_option!, estimate_background!, edit_roi!, edit_scale!,
        set_scale_field!, clear_scale!, load_mask_file!, save_mask_file, background_note,
        load_ruler!, clear_ruler!, passes_probe_available
+export VIEW_MODES, ViewerState, set_viewer!, step_viewer, viewer_images, viewer_tools, viewer_vector_sources,
+       viewer_image, viewer_result, viewer_arrows, viewer_windows, viewer_particles, grid_vector_data
 export AbstractWorkflow, workflow_steps, prepare_pages, workflow_problem, frame_masks_problem,
        representative_mask, run_stale, GPU_BACKENDS, gpu_packages, use_gpu!, set_backend!, gpu_problem,
        RECORDING_TYPES, recording_type, new_workflow, unsaved_work, switch_question
@@ -107,6 +111,25 @@ export StereoWorkflow, STEREO_WORKFLOW_STEPS, STEREO_PREPARE_PAGES, camera_frame
 end # module Controllers
 
 using .Controllers
+
+# What a window shows and the commands it runs, without a window toolkit.
+module Presenters
+
+using Observables
+using Hammerhead
+using ..Controllers
+using ..Controllers: Controllers, number_text
+
+include("presenter/presenter.jl")
+include("presenter/stereo.jl")
+include("presenter/commands.jl")
+
+export Presenter, Change, take_changes!, tick!, refresh!, viewer_command!, COMMANDS,
+       current_presenter, with_presenter, use_presenter!
+
+end # module Presenters
+
+using .Presenters
 
 export ResultExplorer, result_explorer, result_explorer!, set_view_mode!, VIEW_MODES,
        nframes, current_result, set_frame!, push_result!,
@@ -138,7 +161,6 @@ include("canvas/planar_canvas.jl")
 include("canvas/results_canvas.jl")
 include("canvas/stereo_canvas.jl")
 include("qt/shell.jl")
-include("qt/stereo_shell.jl")
 
 using PrecompileTools: @setup_workload, @compile_workload
 

@@ -3,7 +3,7 @@
 # shown and afterwards only its inputs change; empty overlays hold NaN
 # placeholders.
 #
-# What it shows depends on the step:
+# What it shows follows `wf.viewer`, which the step sets (`step_viewer`):
 #   Images        the shown camera's raw frame (camera pixels)
 #   Calibration   the shown camera's selected plate image with the detected
 #                 dots (colored by reprojection error), the fiducial markers,
@@ -102,16 +102,16 @@ function stereo_canvas(wf::StereoWorkflow)
     fs1, fs2, ps, cal = wf.frames1, wf.frames2, wf.prepare, wf.calibration
     pp = ps.preview
     onany((_...) -> _draw_frame!(c, wf), fs1.files, fs1.pair_mode, fs1.pair, fs1.shown, fs1.loaded,
-          fs2.files, fs2.loaded, wf.camera, wf.step, ps.page, ps.show_processed, pp.processed,
+          fs2.files, fs2.loaded, wf.camera, wf.viewer, pp.processed,
           pp.processed2, wf.dewarped, cal.reviews[1], cal.reviews[2], cal.plates[1], cal.plates[2],
-          cal.page, cal.selfcal, cal.disparity_pass)
+          cal.selfcal, cal.disparity_pass)
     onany((_...) -> _draw_geometry!(c, wf), wf.mask, cal.dewarpers)
-    onany((_...) -> _draw_boxes!(c, wf), wf.step, wf.passes.passes)
-    onany((_...) -> _draw_vectors!(c, wf), wf.step, wf.test.result, wf.test.show_vectors,
+    onany((_...) -> _draw_boxes!(c, wf), wf.viewer, wf.passes.passes)
+    onany((_...) -> _draw_vectors!(c, wf), wf.viewer, wf.test.result, wf.test.show_vectors,
           wf.run.completed, cal.dewarpers,
-          cal.page, cal.selfcal, cal.disparity_pass)
-    onany((_...) -> _draw_prepare!(c, wf), wf.step, ps.revision)
-    onany((_...) -> _draw_calibration!(c, wf), wf.step, wf.camera, cal.reviews[1], cal.reviews[2])
+          cal.selfcal, cal.disparity_pass)
+    onany((_...) -> _draw_prepare!(c, wf), wf.viewer, ps.revision)
+    onany((_...) -> _draw_calibration!(c, wf), wf.viewer, wf.camera, cal.reviews[1], cal.reviews[2])
     # a review's plane selection and refits (a new model) redraw the plate
     function watch_review(cr)
         cr === nothing && return
@@ -137,85 +137,12 @@ function _draw_all_overlays!(c::StereoCanvas, wf::StereoWorkflow)
     return c
 end
 
-function _shown_or_nothing(fs)
-    return try
-        shown_image(fs)
-    catch
-        nothing
-    end
-end
-
-# (image, space, title) of the current step.
-function _stereo_view(wf::StereoWorkflow)
-    k = wf.camera[]
-    fs = shown_frames(wf)
-    which = fs.shown[] === :a ? "frame A" : "frame B"
-    step = wf.step[]
-    step === :images && return (_shown_or_nothing(fs), :camera, "camera $k · $which")
-    step === :calibration && return wf.calibration.page[] === :selfcal ? _disparity_view(wf) : _plate_view(wf)
-    ps, pp = wf.prepare, wf.prepare.preview
-    gsz = grid_size(wf)
-    if step === :prepare && ps.page[] === :preprocess && ps.show_processed[]
-        img = fs.shown[] === :a ? pp.processed[] : pp.processed2[]
-        if img !== nothing
-            grid = gsz !== nothing && size(img) == gsz
-            return (img, grid ? :grid : :camera,
-                    "camera $k · $which · processed" * (grid ? ", dewarped" : ""))
-        end
-    end
-    dw = wf.dewarped[]
-    if dw !== nothing && gsz !== nothing && size(dw[1]) == gsz
-        img = fs.shown[] === :a || dw[2] === nothing ? dw[1] : dw[2]
-        return (img, :grid, "camera $k · $which · dewarped")
-    end
-    note = wf.calibration.dewarpers[] === nothing ? " · not dewarped (calibrate first)" : " · dewarping…"
-    return (_shown_or_nothing(fs), :camera, "camera $k · $which" * note)
-end
-
-function _plate_view(wf::StereoWorkflow)
-    cal, k = wf.calibration, wf.camera[]
-    cr = cal.reviews[k][]
-    if cr !== nothing
-        i = cr.plane[]
-        z = _num(cr.zs[i])
-        return (cr.images[i], :plate,
-                "camera $k · plate $i of $(nplanes(cr)) · z = $z $(cal.length_unit[])")
-    end
-    plates = cal.plates[k][]
-    isempty(plates) && return (nothing, :plate, "camera $k · no calibration plates")
-    img = plates[1].image
-    img isa AbstractMatrix && return (img, :plate, "camera $k · plate 1 · not fitted yet")
-    return (nothing, :plate, "camera $k · fit the calibration to show its plates")
-end
-
-# The Self-calibration page: the shown camera's dewarped frame under the
-# selected pass's disparity map.
-function _disparity_view(wf::StereoWorkflow)
-    cal, k = wf.calibration, wf.camera[]
-    fs = shown_frames(wf)
-    dw, gsz = wf.dewarped[], grid_size(wf)
-    img = dw !== nothing && gsz !== nothing && size(dw[1]) == gsz ?
-          (fs.shown[] === :a || dw[2] === nothing ? dw[1] : dw[2]) : nothing
-    title = "camera $k · $(fs.shown[] === :a ? "frame A" : "frame B") · dewarped"
-    s = cal.selfcal[]
-    s === nothing && return (img, :grid, title * " · self-calibrate to see the disparity")
-    np = length(s.report.passes)
-    r = disparity_map(cal)
-    r === nothing && return (img, :grid, title * " · disparity maps not kept")
-    ls = _disparity_scale(cal)
-    return (img, :grid, title * " · disparity camera 1 → 2, pass $(cal.disparity_pass[]) of $np" *
-                        " · arrows ×$(_num(round(ls; sigdigits = 2)))")
-end
-
-# One arrow scale for every pass (the first, largest disparity's), so the
-# correction's effect shows as shorter arrows.
-_disparity_scale(cal::StereoCalibration) = auto_lengthscale(first(cal.selfcal[].report.disparity_maps))
-
 _set_title!(c::StereoCanvas) =
     (t = c.title[] * c.note[]; c.ax.title[] == t || (c.ax.title = t); c)
 
 function _draw_frame!(c::StereoCanvas, wf::StereoWorkflow)
-    img, space, title = _stereo_view(wf)
+    view = viewer_image(wf)
+    img, space, title = view.image, view.space, view.title
     fs = shown_frames(wf)
     # while the pair loads on a worker, keep showing the previous frame
     img === nothing && space !== :plate && current_pair(fs) !== nothing && pair_loading(fs) && return c
@@ -266,51 +193,18 @@ function _draw_geometry!(c::StereoCanvas, wf::StereoWorkflow)
     return c
 end
 
-# Window outlines on the Passes step, centered on the frame.
+# Window outlines, centered on the frame.
 function _draw_boxes!(c::StereoCanvas, wf::StereoWorkflow)
-    sz = c.frame_size[]
-    show = wf.step[] === :passes && sz !== nothing
-    _draw_window_boxes!(c.boxes, c.box_labels, show ? wf.passes.passes[] : (),
-                        show ? ((sz[2] + 1) / 2, (sz[1] + 1) / 2) : nothing)
+    _draw_window_boxes!(c.boxes, c.box_labels, viewer_windows(wf, c.frame_size[]))
     c.dirty[] = true
     return c
 end
 
-"""
-    grid_vector_data(r::StereoPIVResult, grid::DewarpGrid) -> NamedTuple
-
-The in-plane vectors of a stereo result in dewarped pixels of `grid`
-(`(; x, y, u, v, outlier)` as `vector_data` returns them, with `x` = column
-and `y` = row of the dewarped image and the displacements divided by the
-grid steps, signs included), plus `spacing`, the vector spacing in dewarped
-pixels.
-"""
-function grid_vector_data(r::StereoPIVResult, grid::DewarpGrid)
-    d = vector_data(r)
-    sx, sy = step(grid.x), step(grid.y)
-    x0, y0 = first(grid.x), first(grid.y)
-    spacing = min(minimum(abs.(diff(r.x)); init = Inf) / abs(sx),
-                  minimum(abs.(diff(r.y)); init = Inf) / abs(sy))
-    return (; x = @.(1 + (d.x - x0) / sx), y = @.(1 + (d.y - y0) / sy),
-            u = d.u ./ sx, v = d.v ./ sy, outlier = d.outlier, spacing)
-end
-
-# In-plane vectors of the pair test (Passes) or the latest finished pair
-# (Run) on the dewarped frame, or the self-calibration disparity map.
+# In-plane vectors of the test or run, or the self-calibration disparity map,
+# on the dewarped frame.
 function _draw_vectors!(c::StereoCanvas, wf::StereoWorkflow)
-    r = wf.step[] === :calibration && wf.calibration.page[] === :selfcal ?
-        disparity_map(wf.calibration) : _shown_vectors(wf)
-    dws = wf.calibration.dewarpers[]
-    if r isa PIVResult && c.space[] === :grid
-        _set_arrows!(c.shafts, c.heads, vector_data(r), _disparity_scale(wf.calibration))
-    elseif r isa StereoPIVResult && dws !== nothing && c.space[] === :grid
-        d = grid_vector_data(r, dws[1].grid)
-        dmax = maximum(k -> hypot(d.u[k], d.v[k]), eachindex(d.u); init = 0.0)
-        ls = isfinite(d.spacing) && dmax > 0 ? 0.85 * d.spacing / dmax : 1.0
-        _set_arrows!(c.shafts, c.heads, d, ls)
-    else
-        _set_arrows!(c.shafts, c.heads, nothing, 1.0)
-    end
+    d = viewer_arrows(wf, c.space[])
+    _set_arrows!(c.shafts, c.heads, d, d === nothing ? 1.0 : d.scale)
     c.dirty[] = true
     return c
 end
@@ -318,12 +212,10 @@ end
 # Mask editing overlays (dewarped frame only) and the probe outline.
 function _draw_prepare!(c::StereoCanvas, wf::StereoWorkflow)
     ps = wf.prepare
-    page = wf.step[] === :prepare ? ps.page[] : :none
     me = ps.mask[]
-    show_mask = page === :mask && me !== nothing && c.space[] === :grid && me.size == c.frame_size[]
+    show_mask = wf.viewer[].tool === :mask && me !== nothing && c.space[] === :grid && me.size == c.frame_size[]
     _draw_mask_editor!(c.polygons, c.active_line, c.active_points, show_mask ? me : nothing)
-    probe = page === :preprocess || (wf.step[] === :passes && passes_probe_available(wf))
-    _draw_probe!(c.probe_box, probe ? ps.preview : nothing, c.frame_size[])
+    _draw_probe!(c.probe_box, Controllers._probe_shown(wf) ? ps.preview : nothing, c.frame_size[])
     c.dirty[] = true
     return c
 end
@@ -340,7 +232,7 @@ end
 # Detected dots (colored by reprojection error once fitted), fiducial
 # markers, and the residual arrows of the shown plate.
 function _draw_calibration!(c::StereoCanvas, wf::StereoWorkflow)
-    cr = wf.step[] === :calibration ? wf.calibration.reviews[wf.camera[]][] : nothing
+    cr = wf.viewer[].image === :plate ? wf.calibration.reviews[wf.camera[]][] : nothing
     note = ""
     if cr === nothing || c.shown[] !== cr.images[cr.plane[]]
         _update!(c.dots, _NOPOINT; color = [0.0f0], colorrange = (0, 1))
@@ -369,7 +261,7 @@ function _draw_calibration!(c::StereoCanvas, wf::StereoWorkflow)
             _update!(c.dots, isempty(pts) ? _NOPOINT : pts;
                      color = isempty(errs) ? [0.0f0] : errs, colorrange = (0, max(emax, eps(Float32))))
             _update!(c.residuals, isempty(segs) ? [Point2f(NaN, NaN), Point2f(NaN, NaN)] : segs)
-            note = " · residual arrows ×$(_num(gain)) · dot color: error " *
+            note = " · residual arrows ×$(Controllers.number_text(gain)) · dot color: error " *
                    "0–$(Controllers.display_number(round(emax; sigdigits = 2))) px"
         end
         _update!(c.square, g.square === nothing ? _NOPOINT : [Point2f(g.square...)])

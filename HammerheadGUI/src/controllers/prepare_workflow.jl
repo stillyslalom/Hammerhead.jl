@@ -1,9 +1,8 @@
 # The Prepare step inside a workflow: keeps the editors and the workflow's
 # `preprocessing`/`mask`/`roi`/`scale` fields in sync (both directions, with
 # a guard against write-back loops), rebuilds the editors when the frame
-# size (planar) or the dewarped grid (stereo) changes, and routes canvas
-# gestures (clicks and keys) to the controller of the current step and
-# sub-page. Hooks per workflow type:
+# size (planar) or the dewarped grid (stereo) changes, and routes viewer
+# gestures (clicks and keys) to the viewer's tool. Hooks per workflow type:
 #   _has_roi(wf), _has_scale_tool(wf)   which editors besides the mask exist
 #   _mask_target(wf)                    (size, what) the mask must match
 #   _current_scale(wf)                  the scale an edit starts from
@@ -419,9 +418,7 @@ function set_prepare_page!(wf::AbstractWorkflow, page::Symbol)
     page in prepare_pages(wf) || throw(ArgumentError("unknown Prepare page :$page"))
     ps = wf.prepare
     ps.page[] == page && return wf
-    me, ed = ps.mask[], ps.roi[]
-    me === nothing || cancel_active!(me)
-    ed === nothing || cancel_corner!(ed)
+    _drop_gesture!(ps)
     ps.page[] = page
     return wf
 end
@@ -431,109 +428,99 @@ end
 """
     canvas_click!(wf::AbstractWorkflow, x, y) -> Bool
 
-A primary click on the image canvas at data coordinates `(x, y)`
-(x = column, y = row). On the Prepare step it goes to the open sub-page —
-Preprocess: place the correlation probe; Mask, ROI, Scale: `click!` on the
-editor (a stereo workflow's canvas is the dewarped grid, and its Scale page
-has no editor). Returns whether the click was used (otherwise the viewer
-keeps it).
+A primary click in the image viewer at data coordinates `(x, y)` (x = column,
+y = row of the picture). It goes to the viewer's tool (`wf.viewer[].tool`,
+see [`viewer_tools`](@ref)): a probe tool places the correlation probe, and
+`:mask`, `:roi`, and `:scale` pass it to that editor's `click!`. Returns
+whether the click was used (otherwise the viewer keeps it).
 """
 function canvas_click!(wf::AbstractWorkflow, x::Real, y::Real)
     (isfinite(x) && isfinite(y)) || return false
-    wf.step[] === :passes && return _passes_probe!(wf, x, y)
-    wf.step[] === :prepare || return false
-    ps = wf.prepare
-    page = ps.page[]
-    if page === :preprocess
+    ps, tool = wf.prepare, wf.viewer[].tool
+    tool === :pass_probe && return _passes_probe!(wf, x, y)
+    if tool === :probe
         ps.preview.image[] === nothing && return false
         click!(ps.preview, x, y)
         return true
     end
-    ed = page === :mask ? ps.mask[] : page === :roi ? ps.roi[] : ps.scale[]
+    ed = _tool_editor(ps, tool)
     ed === nothing && return false
     click!(ed, x, y)
     return true
 end
 
+# The editor a tool works on (`nothing` for the probes, no tool, or before a
+# frame size is known).
+_tool_editor(ps::PrepareState, tool::Symbol) =
+    tool === :mask ? ps.mask[] : tool === :roi ? ps.roi[] : tool === :scale ? ps.scale[] : nothing
+
 """
     canvas_alt_click!(wf::AbstractWorkflow) -> Bool
 
-A secondary (right) click on the image canvas. Mask: close the polygon
-being drawn, or drop the selection; ROI: drop a pending corner; Scale: drop
-the measured line; Preprocess: remove the probe. Returns whether it was used.
+A secondary (right) click in the image viewer. With the `:mask` tool it closes
+the polygon being drawn, or drops the selection; `:roi` drops a pending
+corner; `:scale` drops the measured line; a probe tool removes the probe.
+Returns whether it was used.
 """
 function canvas_alt_click!(wf::AbstractWorkflow)
-    if wf.step[] === :passes && passes_probe_available(wf)
-        wf.prepare.preview.probe[] === nothing && return false
-        clear_probe!(wf.prepare.preview)
+    ps, tool = wf.prepare, wf.viewer[].tool
+    tool in (:probe, :pass_probe) && return _probe_shown(wf) && _remove_probe!(ps.preview)
+    ed = _tool_editor(ps, tool)
+    ed === nothing && return false
+    if tool === :mask
+        isempty(ed.active[]) && ed.selected[] === nothing && return false
+        alt_click!(ed)
         return true
+    elseif tool === :roi
+        return cancel_corner!(ed)
     end
-    wf.step[] === :prepare || return false
-    ps = wf.prepare
-    page = ps.page[]
-    if page === :preprocess
-        ps.preview.probe[] === nothing && return false
-        clear_probe!(ps.preview)
-        return true
-    elseif page === :mask
-        me = ps.mask[]
-        (me === nothing || (isempty(me.active[]) && me.selected[] === nothing)) && return false
-        alt_click!(me)
-        return true
-    elseif page === :roi
-        ed = ps.roi[]
-        return ed !== nothing && cancel_corner!(ed)
-    else
-        st = ps.scale[]
-        (st === nothing || isempty(st.points[])) && return false
-        clear_points!(st)
-        return true
-    end
+    isempty(ed.points[]) && return false
+    clear_points!(ed)
+    return true
 end
+
+# Whether the viewer shows the correlation probe (a probe tool is active).
+function _probe_shown(wf::AbstractWorkflow)
+    tool = wf.viewer[].tool
+    return tool === :probe || (tool === :pass_probe && passes_probe_available(wf))
+end
+
+_remove_probe!(pp::PreprocessPreview) = pp.probe[] !== nothing && (clear_probe!(pp); true)
 
 """
     canvas_key!(wf::AbstractWorkflow, key::Symbol) -> Bool
 
-A key pressed on the image canvas: `:backspace` (undo the last vertex or
+A key pressed in the image viewer: `:backspace` (undo the last vertex or
 point), `:escape` (cancel the polygon, pending corner, line, or probe), or
-`:delete` (delete the selected polygon). Returns whether it was used.
+`:delete` (delete the selected polygon, or remove the probe). It goes to the
+viewer's tool, as [`canvas_click!`](@ref) does. Returns whether it was used.
 """
 function canvas_key!(wf::AbstractWorkflow, key::Symbol)
-    if wf.step[] === :passes && key in (:escape, :delete) && wf.prepare.preview.probe[] !== nothing
-        clear_probe!(wf.prepare.preview)
-        return true
-    end
-    wf.step[] === :prepare || return false
-    ps = wf.prepare
-    page = ps.page[]
-    if page === :mask
-        me = ps.mask[]
-        me === nothing && return false
+    ps, tool = wf.prepare, wf.viewer[].tool
+    tool in (:probe, :pass_probe) &&
+        return key in (:escape, :delete) && _probe_shown(wf) && _remove_probe!(ps.preview)
+    ed = _tool_editor(ps, tool)
+    ed === nothing && return false
+    if tool === :mask
         if key === :backspace
-            isempty(me.active[]) && return false
-            undo_vertex!(me)
+            isempty(ed.active[]) && return false
+            undo_vertex!(ed)
             return true
         elseif key === :escape
-            cancel_active!(me) && return true
-            me.selected[] === nothing && return false
-            me.selected[] = nothing
+            cancel_active!(ed) && return true
+            ed.selected[] === nothing && return false
+            ed.selected[] = nothing
             return true
         elseif key === :delete
-            me.selected[] === nothing && return false
-            delete_selected!(me)
+            ed.selected[] === nothing && return false
+            delete_selected!(ed)
             return true
         end
-    elseif page === :roi
-        ed = ps.roi[]
-        return ed !== nothing && key in (:escape, :backspace) && cancel_corner!(ed)
-    elseif page === :scale
-        st = ps.scale[]
-        st === nothing && return false
-        key === :backspace && return undo_point!(st)
-        key === :escape && !isempty(st.points[]) && (clear_points!(st); return true)
-    elseif key in (:escape, :delete) && ps.preview.probe[] !== nothing
-        clear_probe!(ps.preview)
-        return true
+    elseif tool === :roi
+        return key in (:escape, :backspace) && cancel_corner!(ed)
+    elseif tool === :scale
+        key === :backspace && return undo_point!(ed)
+        key === :escape && !isempty(ed.points[]) && (clear_points!(ed); return true)
     end
     return false
 end
@@ -541,14 +528,14 @@ end
 """
     passes_probe_available(wf::AbstractWorkflow) -> Bool
 
-Whether a click on the Passes step's viewer places the correlation probe
-(PIV analysis modes, frames loaded).
+Whether the `:pass_probe` tool can place the correlation probe (PIV analysis
+modes, frames loaded).
 """
 passes_probe_available(wf::AbstractWorkflow) =
     !_particle_mode(wf.passes.mode[]) && wf.prepare.preview.image[] !== nothing
 
-# On the Passes step a click correlates one window of the final pass's size
-# (the Preprocess page's probe, on the processed pair).
+# The `:pass_probe` tool: the correlation probe with the final pass's window
+# size, on the processed pair.
 function _passes_probe!(wf::AbstractWorkflow, x::Real, y::Real)
     passes_probe_available(wf) || return false
     pp = wf.prepare.preview
