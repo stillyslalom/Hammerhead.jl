@@ -1,0 +1,1230 @@
+:root {
+  --border: #d0d4da;
+  --panel: #fbfbfc;
+  --text: #1c2026;
+  --muted: #6a7280;
+  --accent: #1a73c8;
+  --selected: #dbeafc;
+  /* The application ships its font, so the text has the same metrics on every platform. */
+  font-family: "Inter Variable", "Inter", sans-serif;
+  font-feature-settings: "tnum", "cv11", "ss01";
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+/* The window never scrolls, not even to bring a focused field into view. A hidden dock
+   overlay can extend past the bottom edge, and a scroll would move the whole layout up. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: clip;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.notice {
+  margin: 2rem;
+  max-width: 40rem;
+  line-height: 1.5;
+}
+
+/* The shell's message for a session server that did not start, with the server's last lines. */
+.notice pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The main window's start screen centers the logo, name, and one quiet line. The screen is
+   white, which is also the desktop window's color before the page loads
+   (`backgroundColor` in tauri.conf.json). */
+.splash {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  background: #fff;
+  user-select: none;
+}
+
+.splash img {
+  width: 96px;
+  height: 96px;
+  margin-bottom: 10px;
+}
+
+.splash h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+
+.splash p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.workspace {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  /* The column is as wide as the window. A long status line is cut, not the layout widened. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "banner"
+    "top"
+    "dock"
+    "scrubber"
+    "status";
+  height: 100%;
+}
+
+/* buttons of the bars around the panes, which look like those of the settings */
+
+.top-bar button,
+.scrubber button,
+.viewer-bar button,
+.viewer-empty button,
+.dialog-buttons button,
+.file-path button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.top-bar button:hover:enabled,
+.scrubber button:hover:enabled,
+.viewer-bar button:hover:enabled,
+.viewer-empty button:hover:enabled,
+.dialog-buttons button:hover:enabled,
+.file-path button:hover:enabled {
+  background: #eef2f7;
+}
+
+.top-bar button:disabled,
+.scrubber button:disabled,
+.viewer-bar button:disabled,
+.dialog-buttons button:disabled,
+.file-path button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.top-bar button.pressed,
+.scrubber button.pressed,
+.viewer-bar button.pressed {
+  border-color: var(--accent);
+  background: var(--selected);
+  color: #0d4f92;
+}
+
+.top-bar button.primary,
+.dialog-buttons button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.top-bar button.primary:hover:enabled,
+.dialog-buttons button.primary:hover:enabled {
+  background: #155fa6;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[role="listbox"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* the top bar: the menus, the title, and the Test and Run commands */
+
+.top-bar {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 4px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.top-bar button.menu-title {
+  padding: 3px 9px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.top-bar button.menu-title:hover,
+.top-bar button.menu-title.open {
+  background: var(--selected);
+}
+
+.top-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a85400;
+  white-space: nowrap;
+}
+
+progress {
+  accent-color: var(--accent);
+}
+
+/* choices of which one is pressed, joined into a strip */
+
+.segmented {
+  display: inline-flex;
+}
+
+.segmented button + button {
+  margin-left: -1px;
+}
+
+.segmented button:not(:first-child) {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.segmented button:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.segmented button.pressed {
+  position: relative;
+}
+
+/* the bar that steps through the recording */
+
+.scrubber {
+  grid-area: scrubber;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  white-space: nowrap;
+}
+
+.scrubber input[type="range"] {
+  flex: 1 1 200px;
+  min-width: 80px;
+  accent-color: var(--accent);
+}
+
+.scrubber-count {
+  min-width: 74px;
+}
+
+.scrubber-summary {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+}
+
+.banner {
+  grid-area: banner;
+  padding: 6px 10px;
+  background: #fde8e6;
+  border-bottom: 1px solid #e8b4ae;
+}
+
+/* the panes */
+
+.dock {
+  grid-area: dock;
+  min-height: 0;
+  min-width: 0;
+}
+
+.shell {
+  --dv-group-view-background-color: var(--panel);
+  --dv-tabs-and-actions-container-background-color: #eef0f3;
+  --dv-tabs-and-actions-container-height: 28px;
+  --dv-tabs-and-actions-container-font-size: 12px;
+  --dv-activegroup-visiblepanel-tab-background-color: var(--panel);
+  --dv-inactivegroup-visiblepanel-tab-background-color: var(--panel);
+  --dv-activegroup-visiblepanel-tab-color: var(--text);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--text);
+  --dv-separator-border: var(--border);
+  --dv-active-sash-color: var(--accent);
+  font-family: inherit;
+}
+
+.pane-scroll {
+  height: 100%;
+  overflow: auto;
+}
+
+.pane-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.pane-toggle:hover {
+  color: var(--text);
+  background: #e0e4ea;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.error-text,
+.warning-text {
+  margin: 0;
+  padding: 2px 8px;
+}
+
+.error-text {
+  color: #b3261e;
+}
+
+/* The settings page's rows and error lines are laid out as children of the pane. */
+.edited-field-scope {
+  display: contents;
+}
+
+/* An error under the edited text box is aligned with the box. */
+.field-error {
+  margin-top: -3px;
+}
+
+/* An error with no edited row remains visible at the bottom of the scrolled pane. */
+.sticky-error {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--panel);
+  border-top: 1px solid #e3b7b3;
+}
+
+.warning-text {
+  color: #9a6400;
+}
+
+.ok-text {
+  color: #237a36;
+}
+
+.status {
+  grid-area: status;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 8px;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  min-height: 24px;
+}
+
+/* The newest status line is a button that opens the Messages list. */
+.status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.status-text.error {
+  color: #b3261e;
+}
+
+/* the Messages panel */
+
+.messages {
+  margin: 0;
+  padding: 4px 10px 8px;
+  list-style: none;
+}
+
+.messages li {
+  display: flex;
+  gap: 8px;
+  padding: 3px 0;
+  border-top: 1px solid #eef0f3;
+}
+
+.messages li.error {
+  color: #b3261e;
+}
+
+.message-time {
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.message-mark {
+  flex: none;
+  font-weight: 600;
+}
+
+.message-text {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.spinner {
+  width: 11px;
+  height: 11px;
+  border: 2px solid #f3d3ae;
+  border-top-color: #e07b00;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.status-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #a0a0a0;
+}
+
+.status-dot.ok {
+  background: #2e9e44;
+}
+
+.status-dot.attention {
+  background: #d08a00;
+}
+
+.status-dot.busy {
+  background: #2f7fd8;
+}
+
+/* the menus and the dialogs */
+
+.menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 180px;
+  /* a long list (the cut components of a CAD target) scrolls inside the window */
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+
+.menu button {
+  display: flex;
+  width: 100%;
+  padding: 4px 12px 4px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.menu button:hover:enabled,
+.menu button.open {
+  background: var(--selected);
+}
+
+.menu-text {
+  flex: 1 1 auto;
+}
+
+.menu-shortcut {
+  flex: none;
+  margin-left: 24px;
+  color: var(--muted);
+}
+
+.menu-arrow {
+  flex: none;
+  margin-left: 16px;
+  color: var(--muted);
+}
+
+.menu button:disabled {
+  color: #a8aeb8;
+}
+
+.menu-check {
+  flex: none;
+  width: 18px;
+  text-align: center;
+}
+
+.menu-separator {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--border);
+}
+
+.dialog {
+  min-width: 300px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: rgba(20, 24, 30, 0.25);
+}
+
+.dialog h2 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.dialog input,
+.dialog select {
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.dialog-text {
+  max-width: 460px;
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+}
+
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.dialog-buttons button {
+  min-width: 68px;
+  padding: 3px 10px;
+}
+
+/* the file dialog */
+
+.file-dialog {
+  box-sizing: border-box;
+  width: min(760px, 92vw);
+}
+
+.file-path {
+  display: flex;
+  gap: 6px;
+}
+
+.file-path input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.file-body {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 8px;
+  height: min(380px, 50vh);
+  margin: 8px 0;
+}
+
+.file-places,
+.file-list {
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  list-style: none;
+}
+
+.file-places button {
+  width: 100%;
+  padding: 3px 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.file-places button:hover,
+.file-list li[role="option"]:hover {
+  background: #eef2f7;
+}
+
+.file-list li {
+  display: flex;
+  gap: 12px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  user-select: none;
+}
+
+.file-list li.chosen,
+.file-list li.chosen:hover {
+  background: var(--selected);
+}
+
+.file-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.file-size {
+  flex: none;
+  color: var(--muted);
+}
+
+.file-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.file-foot > :first-child {
+  flex: 1 1 auto;
+}
+
+/* the session outline */
+
+.outline {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.outline ol {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+
+.outline-row {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.outline-row:hover {
+  background: #eef1f5;
+}
+
+.outline-row.current {
+  background: var(--selected);
+}
+
+.outline-row.current .outline-label {
+  font-weight: 600;
+}
+
+.outline-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.outline-summary {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.outline-foot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: auto;
+  padding: 8px 14px;
+  color: var(--muted);
+}
+
+.outline-foot img {
+  width: 22px;
+  height: 22px;
+}
+
+/* the settings */
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 8px 10px 16px;
+}
+
+.inspector * {
+  box-sizing: border-box;
+}
+
+.inspector h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 0 2px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.inspector input:not([type="checkbox"]),
+.inspector select {
+  min-width: 0;
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.inspector input:disabled,
+.inspector select:disabled {
+  background: #f1f2f4;
+  color: var(--muted);
+}
+
+.inspector button {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+
+.inspector button:hover:enabled {
+  background: #eef2f7;
+}
+
+.inspector button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.inspector button.pressed {
+  border-color: var(--accent);
+  background: var(--selected);
+}
+
+.inspector button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.inspector button.primary:hover:enabled {
+  background: #155fa6;
+}
+
+.inspector button.square {
+  min-width: 26px;
+  padding: 2px 0;
+}
+
+.inspector-section {
+  margin: 3px -10px 0;
+  padding: 0 10px;
+  border-top: 1px solid var(--border);
+}
+
+.inspector-section > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 27px;
+}
+
+.inspector button.section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+}
+
+.inspector button.section-toggle:hover:enabled {
+  background: none;
+  color: var(--accent);
+}
+
+.section-toggle svg {
+  flex: none;
+  color: var(--muted);
+  transition: transform 80ms;
+}
+
+.section-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 7px;
+}
+
+/*
+ * A row is a label and a value cell, and both wrap, so the pane clips neither. A unit
+ * that does not fit beside its box moves under the box, and a long unit wraps there. A
+ * cell that fits its content (a list, which is as wide as its longest entry) moves under
+ * the label when the two do not fit on one line.
+ */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.row-label {
+  flex: 0 0 calc(40% - 8px);
+  min-width: 96px;
+  overflow-wrap: anywhere;
+}
+
+.row-value {
+  display: flex;
+  flex: 1 1 84px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  min-width: 84px;
+  max-width: 100%;
+}
+
+.row-value.fit {
+  flex-basis: auto;
+}
+
+.row-value > input,
+.row-value > select {
+  flex: 1 1 84px;
+  min-width: 84px;
+  max-width: 100%;
+}
+
+.row-value.fit > select {
+  flex-basis: auto;
+}
+
+.row-unit {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* several controls in one value cell, such as an axis, a frame, and two buttons */
+.inline {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+}
+
+.inline > select,
+.inline > input {
+  flex: 1 1 52px;
+  min-width: 52px;
+  max-width: 100%;
+}
+
+.inline > input.short {
+  flex: 0 1 64px;
+}
+
+.row-value.fit > .inline,
+.row-value.fit > .inline > select {
+  flex-basis: auto;
+}
+
+.row-value.fit > .inline > select.short {
+  flex: 0 0 auto;
+}
+
+.inline > button {
+  flex: none;
+}
+
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.check-row label {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.check-row input {
+  flex: none;
+  margin: 2px 0 0;
+}
+
+.check-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.inspector .note {
+  margin: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.inspector .note:not(.error-text):not(.warning-text) {
+  color: var(--muted);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.step-title {
+  flex: 1 1 120px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.inline.fit {
+  flex: 1 1 auto;
+}
+
+.inspector .number-box {
+  width: 72px;
+}
+
+.row-value > .number-box {
+  flex: 0 1 84px;
+}
+
+.inspector .muted {
+  color: var(--muted);
+}
+
+.inspector button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.inspector button.link:hover:enabled {
+  background: none;
+  text-decoration: underline;
+}
+
+/* The preprocessing steps are boxes, in their order. */
+.prep-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prep-steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 7px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+.pass-table,
+.plate-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pass-table th,
+.plate-table th {
+  padding: 1px 3px;
+  color: var(--muted);
+  font-weight: 400;
+  text-align: left;
+}
+
+.pass-table td,
+.plate-table td {
+  padding: 2px 3px;
+  vertical-align: baseline;
+}
+
+.pass-table .number-box {
+  width: 100%;
+}
+
+.pass-table td:first-child,
+.pass-table td:last-child,
+.plate-table td:last-child {
+  width: 1%;
+  color: var(--muted);
+}
+
+.plate-fit {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.plate-table input {
+  width: 64px;
+}
+
+.plate-table tr.selected {
+  background: var(--selected);
+}
+
+/* the output panels, and the multi-line texts of tests, probes, and tools */
+
+.output-lines {
+  margin: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.output progress {
+  width: 100%;
+}
+
+/* the viewers */
+
+.viewer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #fff;
+}
+
+.viewer-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.viewer-bar button {
+  padding: 2px 8px;
+}
+
+.viewer-bar select {
+  max-width: 118px;
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.viewer-bar select.wide {
+  max-width: 220px;
+}
+
+.viewer-bar-gap {
+  flex: 1 1 0;
+}
+
+.viewer-canvas {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.viewer-canvas canvas {
+  position: absolute;
+}
+
+.plane-overlay {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: none;
+}
+
+.viewer-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
+.viewer-empty p {
+  margin: 0 0 10px;
+}
+
+.viewer-readout {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  justify-content: space-between;
+  min-height: 18px;
+  padding: 2px 8px;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.shade-key {
+  color: var(--muted);
+}
+
+/* the profile chart */
+
+.chart {
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+}
+
+.chart p {
+  padding: 8px 10px;
+}
+
+.chart svg {
+  display: block;
+}
+
+.chart text {
+  fill: #3c434e;
+  font-size: 11px;
+}
+
+.chart-grid {
+  stroke: #e6e9ee;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.chart-cursor {
+  stroke: #9aa3b0;
+  stroke-dasharray: 3 3;
+}
+
+.chart-point {
+  fill: var(--accent);
+  stroke: #fff;
+  stroke-width: 2;
+}
