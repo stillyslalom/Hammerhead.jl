@@ -94,6 +94,40 @@ jobs:
         run: >
           xvfb-run -s '-screen 0 1024x768x24'
           julia --color=yes --project=HammerheadGUI -e 'using Pkg; Pkg.test()'
+      - uses: actions/setup-node@v4
+        if: matrix.version == '1'
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: HammerheadGUI/frontend/package-lock.json
+      - name: Run the frontend client against a session server
+        # the TypeScript client drives `hammerhead serve` from this checkout
+        if: matrix.version == '1'
+        working-directory: HammerheadGUI/frontend
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          npm ci
+          xvfb-run -s '-screen 0 1024x768x24' npm run test:server
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: HammerheadGUI/frontend
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: HammerheadGUI/frontend/package-lock.json
+      - run: npm ci
+      - name: Check the types and build
+        run: npm run build
+      - name: Run the unit tests
+        run: npm test
   docs:
     name: Documentation
     runs-on: ubuntu-latest
