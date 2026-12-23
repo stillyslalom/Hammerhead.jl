@@ -134,24 +134,24 @@ data like frames, not recipe settings.
 
 ### Framework choice
 
-**Decided 2026-10-03: Qt Quick via QML.jl + QMLMakie**, with the Makie
-canvas embedded in the main window and an optional pop-out window. On-screen
-Windows probes with a 2048² image and 16k vectors measured ~120 fps embedded,
-both idle and under background compute. They showed native window decorations
-and FluentWinUI3 controls. GTK4 + Gtk4Makie also worked, at ~62 fps, but looks
-like GNOME on Windows. The earlier Codex QML prototype ran Qt offscreen, which
-has no GL context on Windows, so its embedding failure was an artifact. The
-real Qt issues and their workarounds (a teardown crash after a pop-out, a
-render-thread `sleep` in QMLMakie, a missing style DLL, callbacks that must not
-block) are in the archived
+**Decided 2026-12-23: a web view** (Tauri, React, and Three.js over a Julia session
+server), replacing the Qt Quick window of 2026-10-03. The plan, its measurements,
+the new pane layout, and the go/no-go gate are in
+[reference/WEB_WINDOW.md](reference/WEB_WINDOW.md). The Qt window stays until one
+cut-over release. The Qt probes and workarounds are in the archived
 [GUI redesign plan](reference/archive/GUI_REDESIGN.md).
 
+- [x] Phase 1: viewer state separate from the open step, and a presenter without a
+  window toolkit; the Qt window is one consumer of it.
+- [ ] Phase 2: session server, image viewer, and docked shell. **Gate:** frame rate
+  and a 29-megapixel pair in the Tauri window on Windows.
+- [ ] Phase 3: settings pages, results, and plots.
+- [ ] Phase 4: stereo.
+- [ ] Phase 5: remove Qt and GLMakie from HammerheadGUI.
+- [ ] Phase 6: installers for Windows and macOS that can add a GPU package after
+  installation.
 - [ ] Report the teardown crash to QML.jl, and the `disconnect_screen` sleep
   to QMLMakie, with the captured backtrace.
-- [ ] Validate the shell on Windows, macOS, and Linux (startup, memory,
-  input/HiDPI, responsiveness during CPU/GPU work).
-- [ ] Evaluate a PackageCompiler desktop bundle (relocatable assets, installer
-  size, cold start, clean-machine launch).
 
 ## 3. Performance and GPU
 
