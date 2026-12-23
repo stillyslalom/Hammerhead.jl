@@ -18,7 +18,7 @@ of them can be fixed from this repository.
 [BriareusGUI](https://github.com/stillyslalom/Briareus.jl) made the same move and
 has the parts working: a toolkit-free presenter, a session server (HTTP and one
 WebSocket), a TypeScript protocol generated from Julia, a React and Three.js page,
-Plotly figures, a Tauri window, and installers built by its release workflow.
+a Tauri window, and installers built by its release workflow.
 
 What was measured for Hammerhead, in a 4-core Linux container without a GPU:
 
@@ -88,27 +88,45 @@ in the controllers. It is phase 1.
 
 **2. Server, image viewer, and shell**
 
-- [ ] Session server and generated protocol, copied from BriareusGUI and adapted.
+- [x] Session server and generated protocol, copied from BriareusGUI and adapted.
   A shared package is extracted only after both applications work.
-- [ ] Image viewer: frames with overview and tiles, contrast, mask and region
+- [x] Image viewer: frames with overview and tiles, contrast, mask and region
   layers, vectors, and tools through `canvas_click!`.
-- [ ] Docked layout, session outline, and scrubber.
+- [x] Docked layout, session outline, and scrubber.
+- [x] Tauri window: the shell of BriareusGUI with one file-dialog command. It has
+  run on Linux (WebKitGTK), not yet on Windows.
 - [ ] **Gate.** In the Tauri window on the Windows development machine: at least
   60 frames per second when panning a 2048² image with 16,000 vectors, and a
   29-megapixel pair that opens and pans without stalls. Otherwise stop here:
-  phase 1 stands by itself and the Qt window stays.
+  phase 1 stands by itself and the Qt window stays. The steps are below.
+
+To check the gate, in `HammerheadGUI/frontend` with Node 22, Rust, and Julia:
+
+```bash
+npm ci
+npm run bench -- bench-frames     # writes a 2048² pair and a 29-megapixel pair
+npm run build
+npm run window                    # the Tauri window; `npm run window:build` for a release build
+```
+
+Add the 2048² pair, set the passes to the medium preset, which gives about 16,000
+vectors, and choose *Test pair 1*. Then choose *View*, *Measure the frame rate*. The
+dialog reports the rate, the slowest frames, and the graphics device, which must
+not be a software renderer. Repeat with the 29-megapixel pair. In a Linux
+container with software rendering and Chromium, the 29-megapixel pair appeared in
+1.2 s and panned at 30 frames per second.
 
 **3. Settings and results**
 
-- [ ] Inspector pages: images, preprocessing, mask, region, scale, passes, compute,
+- [x] Inspector pages: images, preprocessing, mask, region, scale, passes, compute,
   and run.
-- [ ] Results viewer, the inspect, profile, and circulation tools, and plots.
-- [ ] Particle analysis and tracking overlays.
+- [x] Results viewer, the inspect, profile, and circulation tools, and plots.
+- [x] Particle analysis and tracking overlays.
 
 **4. Stereo**
 
-- [ ] Calibration plates, residuals, grid, and self-calibration with the disparity
-  viewer.
+- [x] Calibration plates, residuals, grid, and self-calibration with the disparity
+  viewer. The disparity map is drawn in the image viewer.
 - [ ] Calibration and self-calibration review pages for script use.
 
 **5. Cut over**
