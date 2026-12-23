@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { bytes, floats, text } from "../session/layers";
+import { bytes, floats, number, text } from "../session/layers";
 import { useApp, useLayer, useSession } from "../session/session";
 import { usePickPanes } from "../shell/panes";
 import { arrows, imagePicture, overlayBand, overlayLabels, overlayLines, overlayMarkers, shadeRaster, trackLines } from "./content";
@@ -22,6 +22,7 @@ export function ImagePane() {
   useEffect(() => {
     if (plane === null) return;
     const picture = imagePicture(image, app.autoContrast);
+    const worst = number(overlay, "error_high");
     plane.renderer.setPicture(picture);
     plane.setFrame(
       picture === null
@@ -36,7 +37,7 @@ export function ImagePane() {
             labels: overlayLabels(overlay),
             ...overlayBand(overlay),
             grips: floats(undefined, ""),
-            colorbar: null,
+            colorbar: worst > 0 ? { colormap: "plasma", low: 0, high: worst, label: "reprojection error (px)" } : null,
           },
     );
   }, [plane, image, overlay, app.autoContrast]);

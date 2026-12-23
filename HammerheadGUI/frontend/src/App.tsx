@@ -5,6 +5,7 @@ import logo from "./assets/hammerhead.svg";
 import { browserHost, desktopHost, HostContext, inDesktopWindow, suppressPageMenu, tauriApi, useHost, type Host } from "./host";
 import { MessageProvider } from "./panels/Messages";
 import { Session, SessionContext, useProperty, useSession } from "./session/session";
+import { ReviewPage } from "./review/ReviewPage";
 import { showPanel } from "./shell/layout";
 import { isErrorStatus } from "./shell/messages";
 import { OverlayProvider, useOverlays } from "./shell/overlays";
@@ -86,6 +87,7 @@ function Workspace() {
   const connection = useStore(session.store, (s) => s.connection);
   const reason = useStore(session.store, (s) => s.closedReason);
   const title = useProperty("title");
+  const review = useProperty("review");
   const host = useHost();
   const [dock, setDock] = useState<DockviewApi | null>(null);
   const [resets, setResets] = useState(0);
@@ -99,10 +101,12 @@ function Workspace() {
   }, [title, host]);
   if (connection === "connecting") return <Splash />;
   if (title === undefined) return <p className="notice">The page could not connect to the session server: {reason}.</p>;
+  const banner = connection === "closed" && <div className="banner">The session ended{reason === "" ? "." : `: ${reason}.`}</div>;
+  if (review !== undefined && review !== "") return <ReviewPage banner={banner} />;
   return (
     <PaneContext.Provider value={panes}>
       <div className="workspace">
-        {connection === "closed" && <div className="banner">The session ended{reason === "" ? "." : `: ${reason}.`}</div>}
+        {banner}
         <TopBar resetLayout={() => setResets((n) => n + 1)} />
         <main className="dock">
           {/* A reset builds a new dock: dockview cannot remove its edge panes in place. */}

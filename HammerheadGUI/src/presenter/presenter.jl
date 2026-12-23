@@ -65,7 +65,7 @@ struct Change
 end
 
 """
-    Presenter(wf::AbstractWorkflow; queue = Channel{Any}(Inf))
+    Presenter(wf::AbstractWorkflow; queue = Channel{Any}(Inf), review = nothing)
 
 What a window shows for the workflow `wf`, independent of the window toolkit.
 
@@ -77,6 +77,8 @@ What a window shows for the workflow `wf`, independent of the window toolkit.
 - `view` receives the commands for the consumer's viewers
   ([`viewer_command!`](@ref)), or is `nothing`.
 - `queue` holds the background updates that [`tick!`](@ref) applies.
+- `review` is the [`ReviewSession`](@ref Controllers.ReviewSession) that `wf` belongs to
+  when the window shows only a review. The property `review` is then its kind.
 
 The commands (`hh_*`) act on the presenter that [`with_presenter`](@ref) or
 [`use_presenter!`](@ref) sets for the calling task.
@@ -92,12 +94,14 @@ mutable struct Presenter
     dirty::Base.RefValue{Bool}
     plate_infos::Dict{Int,Any}                     # fit summaries per camera (cached)
     pending_switch::Any                            # (type, then) awaiting confirmation
+    review::Union{Nothing,ReviewSession}
 end
 
-function Presenter(wf::AbstractWorkflow; queue::Channel{Any} = Channel{Any}(Inf))
+function Presenter(wf::AbstractWorkflow; queue::Channel{Any} = Channel{Any}(Inf),
+                   review::Union{Nothing,ReviewSession} = nothing)
     p = Presenter(wf, Dict{Symbol,Vector}(k => R[] for (k, R) in pairs(MODEL_ROWS)),
                   Dict{String,Any}(), Change[], nothing, nothing, queue, Ref(true),
-                  Dict{Int,Any}(), nothing)
+                  Dict{Int,Any}(), nothing, review)
     for (k, v) in INITIAL_PROPERTIES
         _set!(p, k, v)
     end
@@ -316,7 +320,9 @@ const INITIAL_PROPERTIES = (
     # per-frame mask images (planar only)
     "frameMaskCount" => 0, "frameMasksInfo" => "", "patternDir3" => "",
     "pattern3" => "*.png", "patternCount3" => 0, "patternInfo3" => "",
-    "switchQuestion" => "")
+    "switchQuestion" => "",
+    # a review page's keys
+    "review" => "", "reviewSummary" => "", "reviewModel" => "")
 
 # The planar window's own observables: the frames and the ROI.
 function _connect_window!(p::Presenter, wf::PlanarWorkflow, mark)
@@ -501,6 +507,29 @@ function _test_heading(t)
     return "Pair $(t.pair[])"
 end
 
+const _REVIEW_TITLES = (calibration = "calibration review", selfcal = "self-calibration review", results = "results")
+
+function _window_title(p::Presenter)
+    p.review === nothing || return "Hammerhead | " * _REVIEW_TITLES[p.review.kind]
+    wf = p.wf
+    name = isempty(wf.settings_path[]) ? "untitled settings" : basename(wf.settings_path[])
+    modified = try
+        settings_modified(wf)
+    catch
+        true
+    end
+    return "Hammerhead $(_window_kind(wf)) | " * name * (modified ? " •" : "")
+end
+
+function _refresh_review!(p::Presenter, rv::ReviewSession)
+    model = review_model(rv)
+    _set!(p, "review", String(rv.kind))
+    _set!(p, "reviewSummary", review_summary(rv))
+    _set!(p, "reviewModel", model === nothing ? "" : String(model))
+    return
+end
+_refresh_review!(::Presenter, ::Nothing) = nothing
+
 """
     refresh!(p::Presenter)
 
@@ -509,13 +538,7 @@ Set every property and row from the workflow; only actual changes are reported.
 function refresh!(p::Presenter)
     wf = p.wf
     pe, t, r = wf.passes, wf.test, wf.run
-    name = isempty(wf.settings_path[]) ? "untitled settings" : basename(wf.settings_path[])
-    modified = try
-        settings_modified(wf)
-    catch
-        true
-    end
-    _set!(p, "title", "Hammerhead $(_window_kind(wf)) | " * name * (modified ? " •" : ""))
+    _set!(p, "title", _window_title(p))
     _set!(p, "modality", String(recording_type(wf)))
     _set!(p, "step", String(wf.step[]))
     _set!(p, "status", wf.status[])
@@ -573,7 +596,8 @@ function refresh!(p::Presenter)
     _set!(p, "runProgress", run_progress(r))
 
     ex = wf.explorer[]
-    _set!(p, "resultsLabel", step_status(wf, :results)[2])
+    label = p.review === nothing ? nothing : review_title(p.review)
+    _set!(p, "resultsLabel", label === nothing ? step_status(wf, :results)[2] : label)
     _set!(p, "resultsFile", wf.results_path[] === nothing ? "" : wf.results_path[])
     if ex !== nothing
         res = current_result(ex)
@@ -616,6 +640,7 @@ function refresh!(p::Presenter)
     Controllers._results_active(wf) && _set!(p, "shown", String(ex.image_frame[]))
 
     _refresh_window!(p, wf)
+    _refresh_review!(p, p.review)
 
     _sync_rows!(p, :stepModel, map(collect(workflow_steps(wf))) do step
         state, summary = step_status(wf, step)

@@ -15,7 +15,7 @@ const ORIENTATIONS = [
   { value: "image", text: "Upright camera" },
   { value: "fiducials", text: "From the fiducial markers" },
 ];
-const MODELS = [
+export const MODELS = [
   { value: "soloff", text: "Soloff polynomial" },
   { value: "pinhole", text: "Pinhole" },
 ];

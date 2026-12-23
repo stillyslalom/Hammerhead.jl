@@ -69,7 +69,8 @@ calibration built in a script (`build_dewarpers(cr1, cr2)`).
 - **Calibration review:** `calibration_review(images, zs; spacing)` shows one
   camera's dot detection and reprojection errors across calibration planes,
   and `selfcal_review(report)` shows a self-calibration report with its
-  disparity maps.
+  disparity maps. From a checkout with the web page built, `browser_review(...)`
+  shows either in the browser.
 
 See the [GUI tutorial](https://stillyslalom.github.io/Hammerhead.jl/dev/tutorials/gui_tour/)
 for a worked example, and the [planar](../docs/src/howto/gui.md) and

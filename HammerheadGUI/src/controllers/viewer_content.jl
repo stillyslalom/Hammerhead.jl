@@ -100,7 +100,9 @@ end
 
 function _plate_image(wf::StereoWorkflow)
     cal, k = wf.calibration, wf.camera[]
-    plate(image, title) = (; image, space = :plate, title = "camera $k · " * title)
+    # a review of one camera does not know which camera of a rig it is
+    camera = isempty(cal.plates[3 - k][]) && cal.reviews[k][] !== nothing ? "" : "camera $k · "
+    plate(image, title) = (; image, space = :plate, title = camera * title)
     cr = cal.reviews[k][]
     if cr !== nothing
         i = cr.plane[]

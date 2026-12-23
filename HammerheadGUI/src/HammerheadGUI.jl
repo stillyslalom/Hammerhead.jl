@@ -50,6 +50,7 @@ include("controllers/prepare_workflow.jl")
 include("controllers/viewer_content.jl")       # the picture and overlays to draw
 include("controllers/viewer_layers.jl")        # the same as numbered layers for a renderer
 include("controllers/recording_type.jl")
+include("controllers/review.jl")              # a script's fits and results in the web window
 
 export ResultExplorer, nframes, current_result, set_frame!, push_result!,
        available_fields, field_values, field_name, field_label, set_field!,
@@ -111,6 +112,7 @@ export StereoCalibration, CALIBRATION_OPTIONS, add_plate!, remove_plate!, set_pl
 export StereoWorkflow, STEREO_WORKFLOW_STEPS, STEREO_PREPARE_PAGES, camera_frames,
        shown_frames, set_camera!, out_of_view, grid_size, start_selfcal!,
        separate_preprocessing, set_separate_preprocessing!, set_backgrounds!
+export ReviewSession, review_model, set_review_model!, review_summary, review_arrow_scale, review_title
 
 end # module Controllers
 
@@ -158,7 +160,7 @@ include("server/typescript.jl")
 include("server/app.jl")
 include("server/workload.jl")
 
-export SessionServer, serve_session, browser_window, workflow, page_url, window_page,
+export SessionServer, serve_session, browser_window, browser_review, workflow, page_url, window_page,
        write_typescript_protocol
 
 end # module Sessions
@@ -187,7 +189,7 @@ export hammerhead, PlanarWorkflow, planar_window, workflow_recipe, test_pair!, s
 export StereoWorkflow, StereoCalibration, stereo_window, fit_calibration!, start_selfcal!,
        open_calibration!, save_calibration_file, set_separate_preprocessing!,
        apply_selfcal!
-export browser_window, serve_session, SessionServer, workflow, page_url, window_page
+export browser_window, browser_review, serve_session, SessionServer, workflow, page_url, window_page
 
 include("views/widgets.jl")
 include("views/result_explorer.jl")
@@ -304,6 +306,7 @@ include_dependency(joinpath(@__DIR__, "qt", "precompile_statements.jl"))
 
         # The session server's messages and layers, for a planar and an empty stereo session.
         Sessions._planar_workload()
+        Sessions._review_workload()
         Sessions._session_workload(StereoWorkflow(), (("hh_set_step", "calibration"),))
 
         # First render of a Qt canvas (needs a GL context, so traced instead).

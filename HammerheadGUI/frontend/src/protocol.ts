@@ -211,6 +211,9 @@ export interface Properties {
   resultsInMemory: boolean;
   resultsLabel: string;
   resultsStatus: string;
+  review: string;
+  reviewModel: string;
+  reviewSummary: string;
   roiColFirst: string;
   roiColLast: string;
   roiError: string;
@@ -331,6 +334,7 @@ export interface Commands {
   hh_result_revalidation: [key: CommandArg, value: CommandArg];
   hh_result_tool: [name: CommandArg];
   hh_result_vectors: [on: CommandArg];
+  hh_review_model: [model: CommandArg];
   hh_save_calibration: [url: CommandArg];
   hh_save_mask: [url: CommandArg];
   hh_save_run_results: [url: CommandArg];
