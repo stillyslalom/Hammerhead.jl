@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ChangesMessage, LayerName, StateMessage } from "../protocol";
 import { endpointFromQuery } from "./client";
 import { LayerCache, decodeLayer, type Layer } from "./layers";
+import { Session } from "./session";
 import { applyChanges, applyState, initialState } from "./store";
 
 function encoded(values: Record<string, unknown>, arrays: Record<string, unknown>, data: ArrayBuffer): ArrayBuffer {
@@ -72,5 +73,53 @@ describe("the layer cache", () => {
     revisions.image = 4;
     cache.updateAll();
     expect(asked.length).toBe(2);
+  });
+});
+
+describe("a command that the server is slow to answer", () => {
+  /** A socket that is open and sends nothing by itself. */
+  class QuietSocket extends EventTarget {
+    static readonly CONNECTING = 0;
+    static readonly OPEN = 1;
+    static last: QuietSocket;
+    readonly readyState = QuietSocket.OPEN;
+    constructor() {
+      super();
+      QuietSocket.last = this;
+    }
+    send() {}
+    close() {}
+    reply(id: number) {
+      this.dispatchEvent(new MessageEvent("message", { data: JSON.stringify({ type: "reply", id, ok: true, result: null }) }));
+    }
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("is reported after a while, until every command is answered", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("WebSocket", QuietSocket);
+    const session = new Session({ host: "127.0.0.1", port: 1, token: "t" });
+    const waiting = () => session.store.getState().waiting;
+    session.call("hh_test");
+    await vi.advanceTimersByTimeAsync(100);
+    session.call("hh_test");
+    expect(waiting()).toBe(false);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(waiting()).toBe(true);
+    QuietSocket.last.reply(1);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(waiting()).toBe(true);
+    QuietSocket.last.reply(2);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(waiting()).toBe(false);
+
+    session.call("hh_test");
+    QuietSocket.last.reply(3);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(waiting()).toBe(false);
   });
 });
