@@ -238,6 +238,7 @@ function replace_workflow!(p::Presenter, wf::AbstractWorkflow)
     # the new session runs its jobs as the old one did
     wf.deliver[], old.deliver[] = old.deliver[], f -> f()
     wf.spawn[], old.spawn[] = old.spawn[], false
+    old.viewer_follows_steps[] || free_viewer!(wf)
     p.wf = wf
     empty!(p.plate_infos)
     for k in 1:2
@@ -264,7 +265,7 @@ function _connect!(p::Presenter)
                 wf.explorer, wf.results_path, wf.status,
                 ps.revision, ps.status, ps.background_running, ps.roi_error, ps.scale_error,
                 ps.ruler_name,
-                pp.error_step, pp.status, pp.processed2,
+                pp.error_step, pp.status, pp.processed, pp.processed2,
                 pe.passes, pe.preset, pe.mode, pe.image_type, pe.error,
                 pe.backend, pe.gpu_loading, pe.gpu_status,
                 t.result, t.running, t.status, t.show_vectors, r.output_path, r.running, r.progress, r.status,
@@ -327,7 +328,8 @@ function _connect_window!(p::Presenter, wf::PlanarWorkflow, mark)
     on(mark, wf.roi)
     on(mark, fs.shown)
     pt = wf.particles
-    for obs in (pt.ptv, pt.predictor, pt.min_track_length, pt.max_gap, pt.error, pt.detect_status)
+    for obs in (pt.ptv, pt.predictor, pt.min_track_length, pt.max_gap, pt.error, pt.detect_status,
+                pt.detected)
         on(mark, obs)
     end
     return
@@ -351,6 +353,21 @@ end
 function _refresh_prep_rows!(p::Presenter, wf::AbstractWorkflow)
     pp = wf.prepare.preview
     _sync_rows!(p, :prepModel, [_prep_row(pp, i, step) for (i, step) in enumerate(pp.steps[])])
+    return
+end
+
+# What the viewers show (`wf.viewer`) and what they can show, "|"-joined.
+function _refresh_viewer!(p::Presenter, wf::AbstractWorkflow)
+    v = wf.viewer[]
+    _set!(p, "viewerPane", String(v.pane))
+    _set!(p, "viewerImage", String(v.image))
+    _set!(p, "viewerTool", String(v.tool))
+    _set!(p, "viewerVectors", String(v.vectors))
+    _set!(p, "viewerWindows", v.windows)
+    _set!(p, "viewerParticles", v.particles)
+    _set!(p, "viewerImages", join(viewer_images(wf), "|"))
+    _set!(p, "viewerTools", join(viewer_tools(wf), "|"))
+    _set!(p, "viewerVectorSources", join(viewer_vector_sources(wf), "|"))
     return
 end
 
@@ -511,6 +528,7 @@ function refresh!(p::Presenter)
     problem = workflow_problem(wf)
     _set!(p, "analysisProblem", problem === nothing ? "" : problem)
 
+    _refresh_viewer!(p, wf)
     _refresh_prepare!(p, wf)
     _set!(p, "preset", pe.preset[] === nothing ? "custom" : String(pe.preset[]))
     _set!(p, "passesError", pe.error[])

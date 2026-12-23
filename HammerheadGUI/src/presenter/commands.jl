@@ -49,7 +49,8 @@ end
 _frames_target(wf::PlanarWorkflow) = wf.frames
 _frames_target(wf::StereoWorkflow) = wf
 
-_paths(urls) = sort([_url_to_path(u) for u in split(String(urls), '\n') if !isempty(u)])
+_paths(urls) = sort!([_url_to_path(u) for u in split(String(urls), '\n') if !isempty(u)];
+                     by = p -> (dirname(p), Controllers._natural_key(basename(p))))
 
 hh_set_step(name) = _with_presenter(p -> set_step!(p.wf, Symbol(String(name))))
 hh_add_files(urls) = _with_presenter(p -> add_files!(p.wf.frames, _paths(urls)))
@@ -176,6 +177,22 @@ function hh_save_run_results(url)
         save_run_results!(p.wf, path)
     end
 end
+# ---------------------------------------------------------------- viewers
+
+# Change one field of the viewer state (`ViewerState`): what the image viewer
+# shows, its tool, or the pane that the pair bar acts on.
+function hh_set_viewer(field, value)
+    _with_presenter() do p
+        f = Symbol(String(field))
+        f in fieldnames(ViewerState) || throw(ArgumentError("unknown viewer setting $f"))
+        set_viewer!(p.wf; f => value isa Bool ? value : Symbol(String(value)))
+    end
+end
+# Gestures in the image viewer, at picture coordinates (x = column, y = row).
+hh_canvas_click(x, y) = _with_presenter(p -> canvas_click!(p.wf, x, y))
+hh_canvas_alt_click() = _with_presenter(p -> canvas_alt_click!(p.wf))
+hh_canvas_key(key) = _with_presenter(p -> canvas_key!(p.wf, Symbol(String(key))))
+
 hh_toggle_popout() = _with_presenter(p -> viewer_command!(p.view, :popout))
 
 # Prepare step
@@ -279,6 +296,15 @@ hh_result_revalidation(key, value) =
 hh_result_vectors(on) = _with_explorer(ex -> (ex.show_vectors[] = Bool(on)))
 hh_result_tool(name) = _with_explorer(ex -> set_tool!(ex, Symbol(String(name))))
 hh_result_clear_tool() = _with_explorer(clear_tool!)
+# Gestures in the results viewer, at the result's coordinates. `tol` is the pick
+# radius of the tool's points.
+hh_result_click(x, y, tol) = _with_explorer(ex -> click!(ex, x, y; tol))
+hh_result_alt_click() = _with_explorer(ex -> alt_click!(ex))
+hh_result_key(key) = _with_explorer(ex -> canvas_key!(ex, Symbol(String(key))))
+hh_result_move_point(i, x, y) = _with_explorer(function (ex)
+    ex.tool_selected[] = round(Int, i)
+    move_tool_point!(ex, round(Int, i), x, y)
+end)
 
 # ---------------------------------------------------------------- stereo commands
 

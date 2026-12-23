@@ -50,6 +50,7 @@ struct PlanarWorkflow <: AbstractWorkflow
     run::RunState
     step::Observable{Symbol}
     viewer::Observable{ViewerState}
+    viewer_follows_steps::Base.RefValue{Bool}
     preprocessing::Observable{Vector{PreprocessStep}}
     mask::Observable{Union{Nothing,BitMatrix}}
     roi::Observable{Union{Nothing,ROI}}
@@ -78,7 +79,7 @@ function PlanarWorkflow(; files = Any[], pair_mode::Symbol = :paired, deliver = 
     prepare = PrepareState(; runner = _workflow_runner(spawn, deliver_ref))
     wf = PlanarWorkflow(frames, frame_masks, prepare, PassesEditor(), ParticleSettings(),
                         PairTest(), RunState(),
-                        Observable(:images), Observable(ViewerState()),
+                        Observable(:images), Observable(ViewerState()), Ref(true),
                         Observable(PreprocessStep[]),
                         Observable{Union{Nothing,BitMatrix}}(nothing),
                         Observable{Union{Nothing,ROI}}(nothing),

@@ -91,6 +91,7 @@ makedocs(;
             "PTV (particle tracking)" => "reference/ptv.md",
             "GUI (HammerheadGUI)" => "reference/gui.md",
             "GUI presenter and viewer state" => "reference/gui_presenter.md",
+            "GUI session server" => "reference/gui_server.md",
             "GUI Prepare editors" => "reference/gui_prepare.md",
             "GUI stereo sessions" => "reference/gui_stereo.md",
             "GUI result explorer" => "reference/gui_results.md",

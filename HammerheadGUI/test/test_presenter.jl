@@ -145,6 +145,12 @@
 
     # The QML pages read only properties the presenter has and call only its
     # commands (besides the window's own few).
+    @testset "Chosen files keep their numeric order" begin
+        p = Presenter(PlanarWorkflow())
+        with_presenter(() -> P.hh_add_files("/d/f10.tif\n/d/f2.tif\n/d/f1.tif\n/d/f9.tif"), p)
+        @test p.wf.frames.files[] == "/d/" .* ["f1.tif", "f2.tif", "f9.tif", "f10.tif"]
+    end
+
     @testset "QML uses the presenter's names" begin
         qml = joinpath(@__DIR__, "..", "src", "qml")
         text = join([read(joinpath(d, f), String) for (d, _, fs) in walkdir(qml) for f in fs
@@ -155,6 +161,8 @@
         @test isempty(setdiff(names(r"\bapp\.(\w+)"), keys(p.shown), window_keys))
         @test isempty(setdiff(names(r"\bJulia\.(hh_\w+)"), string.(P.COMMANDS),
                               ["hh_tick", "hh_grab_started"]))
-        @test isempty(setdiff(string.(P.COMMANDS), names(r"\bJulia\.(hh_\w+)")))   # none unused
+        # the viewers of the web window replace these with controller calls in the Qt canvases
+        web = r"^hh_(set_viewer|canvas_\w+|result_(click|alt_click|key|move_point))$"
+        @test isempty(setdiff(filter(!contains(web), string.(P.COMMANDS)), names(r"\bJulia\.(hh_\w+)")))
     end
 end
