@@ -154,6 +154,7 @@ include("server/files.jl")
 include("server/server.jl")
 include("server/typescript.jl")
 include("server/app.jl")
+include("server/workload.jl")
 
 export SessionServer, serve_session, browser_window, workflow, page_url, window_page,
        write_typescript_protocol
@@ -298,6 +299,13 @@ include_dependency(joinpath(@__DIR__, "qt", "precompile_statements.jl"))
             set_step!(sw, st)
             step_status(sw, st)
         end
+
+        # The session server's messages and layers, for a planar and an empty stereo session.
+        images = Any[rand(Float32, 64, 64) for _ in 1:4]
+        web = PlanarWorkflow(files = images)
+        fill_preset!(web.passes, :low)
+        Sessions._session_workload(web, Sessions._WORKLOAD_COMMANDS)
+        Sessions._session_workload(StereoWorkflow(), (("hh_set_step", "calibration"),))
 
         # First render of a Qt canvas (needs a GL context, so traced instead).
         _precompile_traced(joinpath(@__DIR__, "qt", "precompile_statements.jl"))
