@@ -33,20 +33,21 @@ function _session_workload(wf::AbstractWorkflow, commands)
     return
 end
 
+# The presets differ in what they compile: medium deforms the pictures, and high adds
+# the uncertainty.
 const _WORKLOAD_COMMANDS = (
     ("hh_set_viewer", "windows", true), ("hh_set_step", "prepare"), ("hh_set_step", "passes"),
-    ("hh_fill_preset", "low"), ("readout", "image", 5, 5), ("hh_set_viewer", "tool", "mask"),
+    ("hh_fill_preset", "high"), ("readout", "image", 5, 5), ("hh_set_viewer", "tool", "mask"),
     ("hh_canvas_click", 8, 8), ("hh_canvas_key", "escape"),
-    wf -> test_pair!(wf; spawn = false), wf -> start_run!(wf; spawn = false),
+    wf -> test_pair!(wf; spawn = false), ("hh_fill_preset", "medium"), wf -> start_run!(wf; spawn = false),
     ("hh_set_viewer", "pane", "results"), ("readout", "results", 32, 32))
 
 # A session on 16-bit TIFF files, as cameras write them, after a load of 8-bit files.
 function _planar_workload()
     mktempdir() do dir
-        save(k, T) = (path = joinpath(dir, "$T$k.tif"); FileIO.save(path, Gray.(rand(T, 64, 64))); path)
+        save(k, T) = (path = joinpath(dir, "$T$k.tif"); FileIO.save(path, Gray.(rand(T, 128, 128))); path)
         load_image(save(1, N0f8))
         wf = PlanarWorkflow()
-        fill_preset!(wf.passes, :low)
         files = join((save(k, N0f16) for k in 1:4), "\n")
         _session_workload(wf, (("hh_add_files", files), _WORKLOAD_COMMANDS...))
         return wf
