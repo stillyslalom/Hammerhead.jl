@@ -271,11 +271,16 @@
         set_option!(wf.passes, :correlation, :phase)
         @test test_stale(wf) && step_status(wf, :passes) ==
               (:attention, passes_summary(wf.passes) * " · settings changed since the test")
+        HammerheadGUI.Controllers.set_viewer!(wf; vectors = :test)
+        @test HammerheadGUI.Controllers.viewer_result(wf) === res       # still a measurement of this pair
         test_pair!(wf; spawn = false)
         @test !test_stale(wf) && wf.test.previous[] !== nothing
         @test any(l -> occursin("pts)", l), summary_lines(test_summary(wf.test); previous = wf.test.previous[]))
         select_pair!(wf.frames, 2)
-        @test test_stale(wf)
+        @test test_stale(wf) && HammerheadGUI.Controllers.viewer_result(wf) === nothing
+        select_pair!(wf.frames, 1)
+        @test !test_stale(wf) && HammerheadGUI.Controllers.viewer_result(wf) === wf.test.result[]
+        select_pair!(wf.frames, 2)
         # deliver: background updates are handed to the shell's queue
         queue = Function[]
         wf.deliver[] = f -> push!(queue, f)
