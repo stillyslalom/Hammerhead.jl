@@ -1,7 +1,7 @@
 name = "HammerheadGUI"
 uuid = "759a4b49-c2fc-4731-b9e2-38749bc182b9"
-authors = ["Alex Ames <alexander.m.ames@gmail.com> and contributors"]
 version = "0.3.0"
+authors = ["Alex Ames <alexander.m.ames@gmail.com> and contributors"]
 
 [deps]
 FileIO = "5789e2e9-d7fb-5bc7-8068-2c6fae9b9549"
@@ -23,19 +23,19 @@ Qt6Declarative_jll = "629bc702-f1f5-5709-abd5-49b8460ea067"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 Sockets = "6462fe0b-24de-5631-8697-dd941f90decc"
 
-[sources]
-Hammerhead = {path = ".."}
+[sources.Hammerhead]
+path = ".."
 
 [compat]
 FileIO = "1.16"
 GLMakie = "0.13"
-HTTP = "1"
+HTTP = "1, 2"
 Hammerhead = "0.2.1"
 ImageCore = "0.10"
 ImageIO = "0.6"
 JSON = "1"
-LinearAlgebra = "1"
 Libdl = "1"
+LinearAlgebra = "1"
 NativeFileDialog = "0.2"
 Observables = "0.5"
 PrecompileTools = "1"
